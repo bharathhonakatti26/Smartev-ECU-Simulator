@@ -752,34 +752,34 @@
       const isWarm = s.batt > 45;
       const isRegen = s.state === "BRAKE" || (s.grade < -2.0 && s.spd > 2);
 
-      // Dynamic state accent color (underglow, trims)
-      let accent = [0.08, 0.85, 0.98]; // electric cyan CRUISE
-      if (isBrake) accent = [1.0, 0.14, 0.18];
-      else if (isSlow) accent = [1.0, 0.68, 0.08];
-      else if (s.spd > 80) accent = [0.68, 0.28, 1.0]; // hyper violet overspeed!
-      if (hazOn) accent = [1.0, 0.45, 0.05];
+      // Dynamic state accent color (restrained luxury palette!)
+      let accent = [0.76, 0.86, 0.96]; // crisp platinum ice in CRUISE
+      if (isBrake) accent = [0.96, 0.24, 0.32]; // ruby crimson
+      else if (isSlow) accent = [0.96, 0.68, 0.22]; // refined warm amber
+      else if (s.spd > 80) accent = [0.92, 0.96, 1.0]; // pure ice white high-speed
+      if (hazOn) accent = [0.98, 0.58, 0.14];
 
-      // Body paint: sleek metallic midnight pearl silver-blue
+      // Body paint: bespoke liquid gunmetal-titanium metallic finish
       const bodyPaint = {
-        color: isHot ? [0.28, 0.22, 0.26] : [0.16, 0.24, 0.36],
-        spec: 1.15, shine: 72,
-        rimColor: isHot ? [1.0, 0.22, 0.15] : accent,
-        rimStrength: 0.95,
-        emissive: isHot ? [0.18 * (0.5+0.5*Math.sin(this.time*8)), 0.02, 0.02] : [0.01, 0.02, 0.04]
+        color: isHot ? [0.24, 0.17, 0.19] : [0.19, 0.22, 0.27],
+        spec: 1.35, shine: 88,
+        rimColor: isHot ? [0.98, 0.28, 0.26] : [0.80, 0.88, 0.98],
+        rimStrength: 0.72,
+        emissive: isHot ? [0.12 * (0.5+0.5*Math.sin(this.time*7)), 0.015, 0.02] : [0.008, 0.01, 0.015]
       };
 
       // Main sculpted body shell
       this.drawMesh(this.mCarBody, carMatrix, bodyPaint);
       this.drawMesh(this.mCarHood, carMatrix, {
-        color: [0.20, 0.30, 0.44], spec: 1.25, shine: 88, rimColor: accent, rimStrength: 0.85
+        color: [0.22, 0.25, 0.31], spec: 1.45, shine: 102, rimColor: [0.85, 0.91, 0.98], rimStrength: 0.68
       });
       this.drawMesh(this.mCarRear, carMatrix, bodyPaint);
 
-      // Tinted reflective fastback glass canopy
+      // Tinted piano-black fastback glass canopy
       this.drawMesh(this.mCarCabin, carMatrix, {
-        color: [0.04, 0.07, 0.13], spec: 1.4, shine: 120,
-        rimColor: [0.35, 0.88, 1.0], rimStrength: 1.0,
-        emissive: [0.01, 0.04, 0.08]
+        color: [0.03, 0.04, 0.06], spec: 1.6, shine: 140,
+        rimColor: [0.68, 0.78, 0.90], rimStrength: 0.82,
+        emissive: [0.006, 0.01, 0.018]
       });
 
       // Carbon fiber front splitter & aggressive rear diffuser
@@ -796,24 +796,24 @@
       this.drawBoxAt(carMatrix,  0.00, 1.13, -2.08, 1.96, 0.05, 0.38, {
         color: [0.09, 0.12, 0.18], spec: 1.0, shine: 64, rimColor: accent, rimStrength: 0.9
       });
-      // Wing tip glowing endplates
-      this.drawBoxAt(carMatrix, -0.99, 1.13, -2.08, 0.04, 0.16, 0.42, { color: accent, emissive: accent.map(v=>v*0.8), unlit: true });
-      this.drawBoxAt(carMatrix,  0.99, 1.13, -2.08, 0.04, 0.16, 0.42, { color: accent, emissive: accent.map(v=>v*0.8), unlit: true });
+      // Wing tip subtle satin endplates
+      this.drawBoxAt(carMatrix, -0.99, 1.13, -2.08, 0.035, 0.14, 0.40, { color: [0.12, 0.14, 0.18], rimColor: accent, rimStrength: 0.7 });
+      this.drawBoxAt(carMatrix,  0.99, 1.13, -2.08, 0.035, 0.14, 0.40, { color: [0.12, 0.14, 0.18], rimColor: accent, rimStrength: 0.7 });
 
       // Side Mirrors
       this.drawBoxAt(carMatrix, -0.96, 0.90, 0.66, 0.24, 0.08, 0.16, bodyPaint);
       this.drawBoxAt(carMatrix,  0.96, 0.90, 0.66, 0.24, 0.08, 0.16, bodyPaint);
 
-      // Glowing Side Skirt Neon Underglow LEDs
-      const underEm = isRegen ? [0.1, 1.0, 0.55] : accent;
-      this.drawBoxAt(carMatrix, -0.96, 0.16, 0.0, 0.05, 0.05, 2.35, { color: underEm, emissive: underEm, unlit: true });
-      this.drawBoxAt(carMatrix,  0.96, 0.16, 0.0, 0.05, 0.05, 2.35, { color: underEm, emissive: underEm, unlit: true });
-      // Underbody glowing battery pack plate (thermal visualization!)
-      let battCol = [0.08, 0.85, 0.52];
-      if (isHot) battCol = [1.0, 0.14 + 0.14*Math.sin(this.time*12), 0.08];
-      else if (isWarm) battCol = [1.0, 0.55, 0.06];
-      else if (isRegen) battCol = [0.15, 1.0, 0.65];
-      this.drawBoxAt(carMatrix, 0, 0.13, 0.0, 1.48, 0.04, 2.15, { color: battCol, emissive: battCol, unlit: true });
+      // Subtle Side Skirt Ambient Light Strips (refined, not garish!)
+      const underEm = isRegen ? [0.22, 0.85, 0.62] : accent;
+      this.drawBoxAt(carMatrix, -0.96, 0.16, 0.0, 0.04, 0.035, 2.25, { color: underEm, emissive: underEm.map(v=>v*0.5), unlit: true });
+      this.drawBoxAt(carMatrix,  0.96, 0.16, 0.0, 0.04, 0.035, 2.25, { color: underEm, emissive: underEm.map(v=>v*0.5), unlit: true });
+      // Underbody battery pack thermal plate
+      let battCol = [0.20, 0.62, 0.46];
+      if (isHot) battCol = [0.96, 0.18 + 0.12*Math.sin(this.time*10), 0.16];
+      else if (isWarm) battCol = [0.90, 0.56, 0.14];
+      else if (isRegen) battCol = [0.22, 0.85, 0.60];
+      this.drawBoxAt(carMatrix, 0, 0.13, 0.0, 1.44, 0.035, 2.1, { color: battCol, emissive: battCol.map(v=>v*0.75), unlit: true });
 
       // Active Front Radiator Cooling Fan Glow (Mission 6)
       if (s.fan) {
@@ -1158,10 +1158,10 @@
       M4.scale(this.matM, this.matM, 110, 1, 150);
       this.drawMesh(this.mPlane, this.matM, { color: [0.03, 0.05, 0.09], spec: 0.2, shine: 12 });
 
-      // Glowing neon road edge curbs
-      const curbCol = s.state === "BRAKE" ? [1.0, 0.18, 0.22] : [0.08, 0.72, 0.96];
-      this.drawBoxAt(worldMat, -5.85, 0.08, 20, 0.28, 0.16, 130, { color: curbCol, emissive: curbCol.map(v=>v*0.55) });
-      this.drawBoxAt(worldMat,  5.85, 0.08, 20, 0.28, 0.16, 130, { color: curbCol, emissive: curbCol.map(v=>v*0.55) });
+      // Architectural monochrome neon road edge curbs
+      const curbCol = s.state === "BRAKE" ? [0.92, 0.24, 0.30] : [0.56, 0.64, 0.76];
+      this.drawBoxAt(worldMat, -5.85, 0.07, 20, 0.22, 0.14, 130, { color: curbCol, emissive: curbCol.map(v=>v*0.28) });
+      this.drawBoxAt(worldMat,  5.85, 0.07, 20, 0.22, 0.14, 130, { color: curbCol, emissive: curbCol.map(v=>v*0.28) });
 
       // Scrolling dashed lane markings
       const dashLen = 3.2, dashGap = 6.5;
@@ -1186,17 +1186,18 @@
         this.drawBoxAt(this.matTmp,  0.45, 0, -0.25, 0.16, 0.03, 1.0, { color: chevCol, emissive: chevCol, alpha: 0.78, unlit: true }, 0, -0.75);
       }
 
-      // Scrolling Cyberpunk City Skyline & Streetlight Gantries
+      // Scrolling Architectural Dusk Skyline (refined obsidian + soft ice edge)
       const bSpan = 133;
       for (const b of this.buildings) {
         let z = ((b.z - this.roadScroll) % bSpan);
         if (z < -26) z += bSpan;
+        const archEdge = [0.60, 0.68, 0.80];
         this.drawBoxAt(worldMat, b.x, b.h * 0.5, z, b.w, b.h, b.d, {
-          color: [0.05, 0.07, 0.13], spec: 0.7, shine: 50,
-          rimColor: b.accent, rimStrength: 0.45
+          color: [0.045, 0.055, 0.075], spec: 0.55, shine: 42,
+          rimColor: archEdge, rimStrength: 0.26
         });
-        this.drawBoxAt(worldMat, b.x - Math.sign(b.x)*b.w*0.505, b.h * 0.5, z, 0.12, b.h * 0.9, 0.14, {
-          color: b.accent, emissive: b.accent, unlit: true
+        this.drawBoxAt(worldMat, b.x - Math.sign(b.x)*b.w*0.505, b.h * 0.5, z, 0.07, b.h * 0.86, 0.09, {
+          color: [0.80, 0.86, 0.94], emissive: [0.28, 0.34, 0.42], unlit: true
         });
       }
 
@@ -1256,27 +1257,27 @@
           const isVis = visitedSet.has(key);
           const isPlan = pathSet.has(key);
 
-          // Road Tile Pad
-          let tileCol = [0.08, 0.11, 0.17];
+          // Architectural Road Tile Pad
+          let tileCol = [0.075, 0.088, 0.112];
           let tileEm = [0, 0, 0];
-          if (isVis) { tileCol = [0.06, 0.24, 0.36]; tileEm = [0.01, 0.11, 0.18]; }
-          if (isPlan) { tileCol = [0.07, 0.34, 0.56]; tileEm = [0.02, 0.22, 0.36]; }
-          if (isGoal) { tileCol = [0.06, 0.62, 0.36]; tileEm = [0.04, 0.42, 0.24]; }
-          if (isClosed47) { tileCol = [0.68, 0.10, 0.14]; tileEm = [0.55, 0.06, 0.06]; }
+          if (isVis) { tileCol = [0.11, 0.14, 0.19]; tileEm = [0.015, 0.025, 0.04]; }
+          if (isPlan) { tileCol = [0.12, 0.19, 0.26]; tileEm = [0.02, 0.06, 0.10]; }
+          if (isGoal) { tileCol = [0.09, 0.38, 0.28]; tileEm = [0.04, 0.22, 0.15]; }
+          if (isClosed47) { tileCol = [0.46, 0.10, 0.13]; tileEm = [0.32, 0.05, 0.06]; }
 
           M4.identity(this.matM);
           this.drawBoxAt(this.matM, wx, 0.01, wz, cellSz * 0.94, 0.04, cellSz * 0.94, { color: tileCol, emissive: tileEm });
 
           if (isBlock) {
-            const h = 1.6 + ((r * 7 + c * 5) % 4) * 0.72;
-            const accent = (r + c) % 2 === 0 ? [0.16, 0.72, 1.0] : [0.64, 0.32, 1.0];
+            const h = 1.55 + ((r * 7 + c * 5) % 4) * 0.72;
+            const edge = [0.58, 0.66, 0.78];
             this.drawBoxAt(this.matM, wx, h * 0.5, wz, cellSz * 0.76, h, cellSz * 0.76, {
-              color: [0.07, 0.10, 0.17], spec: 0.9, shine: 60,
-              rimColor: accent, rimStrength: 0.58
+              color: [0.06, 0.072, 0.094], spec: 0.72, shine: 58,
+              rimColor: edge, rimStrength: 0.34
             });
-            // Glowing rooftop rim
-            this.drawBoxAt(this.matM, wx, h + 0.04, wz, cellSz * 0.70, 0.06, cellSz * 0.70, {
-              color: accent, emissive: accent.map(v=>v*0.55), unlit: true
+            // Subtle champagne-ice rooftop trim
+            this.drawBoxAt(this.matM, wx, h + 0.03, wz, cellSz * 0.72, 0.04, cellSz * 0.72, {
+              color: [0.76, 0.82, 0.90], emissive: [0.18, 0.22, 0.28], unlit: true
             });
           } else if (isClosed47) {
             // Glowing red laser X roadblock barrier
@@ -1294,7 +1295,7 @@
         }
       }
 
-      // Draw continuous glowing planned A* path ribbon connecting every cell!
+      // Draw sleek hairline planned A* path ribbon connecting every cell
       for (let i = 0; i < pathArr.length - 1; i++) {
         const [r0, c0] = pathArr[i];
         const [r1, c1] = pathArr[i + 1];
@@ -1302,10 +1303,10 @@
         const [x1, z1] = toW(r1, c1);
         const mx = (x0 + x1) * 0.5, mz = (z0 + z1) * 0.5;
         const yaw = Math.atan2(x1 - x0, z1 - z0);
-        const wave = 0.55 + 0.45 * Math.sin(this.time * 5.0 - i * 0.85);
+        const wave = 0.55 + 0.45 * Math.sin(this.time * 4.2 - i * 0.7);
         M4.identity(this.matM);
-        this.drawBoxAt(this.matM, mx, 0.06, mz, 0.28, 0.04, cellSz + 0.05, {
-          color: [0.08, 0.92, 1.0], emissive: [0.05, 0.88 * wave, 1.0], alpha: 0.85, unlit: true
+        this.drawBoxAt(this.matM, mx, 0.055, mz, 0.16, 0.03, cellSz + 0.04, {
+          color: [0.56, 0.84, 0.98], emissive: [0.30 * wave, 0.62 * wave, 0.82 * wave], alpha: 0.88, unlit: true
         }, 0, yaw);
       }
 
@@ -1393,13 +1394,13 @@
       const cy = this.camTarget[1] + Math.sin(this.camPitch) * this.camDist + sy;
       const cz = this.camTarget[2] + Math.cos(this.camYaw) * Math.cos(this.camPitch) * this.camDist;
 
-      // Dynamic Sky & Fog Atmosphere
-      let fogCol = [0.035, 0.055, 0.11];
+      // Dynamic Architectural Obsidian Dusk Atmosphere
+      let fogCol = [0.035, 0.042, 0.056];
       let fogDen = 0.015;
-      if (s.wmode === 1) { fogCol = [0.04, 0.068, 0.125]; fogDen = 0.022; }
-      else if (s.wmode === 2) { fogCol = [0.16, 0.20, 0.26]; fogDen = 0.045; }
-      if (s.batt > 60 || s.dtc) { fogCol = [0.11, 0.038, 0.055]; }
-      if (this.shieldFlash > 0.25) { fogCol[0] += this.shieldFlash * 0.08; }
+      if (s.wmode === 1) { fogCol = [0.038, 0.050, 0.072]; fogDen = 0.022; }
+      else if (s.wmode === 2) { fogCol = [0.14, 0.16, 0.19]; fogDen = 0.044; }
+      if (s.batt > 60 || s.dtc) { fogCol = [0.095, 0.035, 0.044]; }
+      if (this.shieldFlash > 0.25) { fogCol[0] += this.shieldFlash * 0.06; }
 
       const gl = this.gl;
       gl.clearColor(fogCol[0], fogCol[1], fogCol[2], 1.0);
