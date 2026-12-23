@@ -3,215 +3,481 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SmartEV — 70s Real-Time Cockpit &amp; Traceback Demo</title>
+  <title>SmartEV 3D Digital Twin — Autonomous EV Cockpit &amp; IDS</title>
   <style>
     :root {
-      --bg: #0b111b;
-      --panel: #131c2b;
-      --border: #23324a;
-      --text: #e6edf7;
-      --muted: #8b9bb4;
-      --green: #22c55e;
-      --yellow: #f59e0b;
-      --red: #ef4444;
+      --glass: rgba(9, 15, 28, 0.72);
+      --glass-strong: rgba(8, 13, 24, 0.88);
+      --border: rgba(56, 189, 248, 0.22);
+      --border-soft: rgba(148, 163, 184, 0.14);
+      --text: #eef4fc;
+      --muted: #8ea2be;
       --cyan: #38bdf8;
-      --purple: #a855f7;
+      --emerald: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --violet: #a855f7;
     }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0; padding: 16px;
-      background: var(--bg); color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    * { box-sizing: border-box; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: #070c17; color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
     }
-    .header {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-      gap: 12px; padding: 12px 16px; background: var(--panel);
-      border: 1px solid var(--border); border-radius: 10px; margin-bottom: 14px;
+    #scene3d {
+      position: fixed; inset: 0; width: 100%; height: 100%; display: block;
+      cursor: grab;
     }
-    .title { font-size: 1.15rem; font-weight: 700; color: var(--cyan); }
-    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-    button {
-      background: #1e293b; color: var(--text); border: 1px solid var(--border);
-      padding: 6px 12px; border-radius: 6px; cursor: pointer; font-weight: 600;
+    #scene3d:active { cursor: grabbing; }
+
+    /* Dynamic alert edge glow */
+    #edgeGlow {
+      position: fixed; inset: 0; pointer-events: none; z-index: 2;
+      box-shadow: inset 0 0 0 rgba(0,0,0,0);
+      transition: box-shadow 0.25s ease;
     }
-    button:hover { border-color: var(--cyan); }
-    button.primary { background: #0284c7; border-color: #0284c7; }
-    select {
-      background: #1e293b; color: var(--text); border: 1px solid var(--border);
-      padding: 6px 8px; border-radius: 6px;
+    #edgeGlow.alert-red { box-shadow: inset 0 0 95px rgba(239, 68, 68, 0.42); }
+    #edgeGlow.alert-amber { box-shadow: inset 0 0 75px rgba(245, 158, 11, 0.30); }
+    #edgeGlow.alert-regen { box-shadow: inset 0 0 75px rgba(34, 197, 94, 0.28); }
+    #edgeGlow.alert-cyber { box-shadow: inset 0 0 110px rgba(244, 63, 94, 0.50); }
+
+    /* Shared Glass Panel */
+    .glass {
+      background: var(--glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
     }
-    .timeline {
-      display: flex; align-items: center; gap: 12px; padding: 10px 16px;
-      background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
-      margin-bottom: 14px;
+
+    /* Top Bar */
+    .topbar {
+      position: fixed; top: 12px; left: 12px; right: 12px; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 8px 14px; flex-wrap: wrap;
     }
-    .timeline input[type=range] { flex: 1; accent-color: var(--cyan); }
-    .tick-badge { font-family: monospace; font-size: 1.05rem; font-weight: 700; min-width: 90px; }
-    .grid-layout {
-      display: grid; grid-template-columns: repeat(12, 1fr); gap: 14px;
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--cyan); box-shadow: 0 0 12px var(--cyan);
     }
-    .card {
-      background: var(--panel); border: 1px solid var(--border);
-      border-radius: 10px; padding: 14px;
+    .brand-title { font-weight: 800; font-size: 0.96rem; letter-spacing: 0.04em; color: #f8fbff; }
+    .brand-sub { font-size: 0.7rem; color: var(--muted); }
+    .pill-state {
+      padding: 4px 12px; border-radius: 999px; font-weight: 800; font-size: 0.76rem;
+      letter-spacing: 0.08em; border: 1px solid currentColor;
     }
-    .span-4 { grid-column: span 4; }
-    .span-6 { grid-column: span 6; }
-    .span-8 { grid-column: span 8; }
-    .span-12 { grid-column: span 12; }
-    @media (max-width: 980px) {
-      .span-4, .span-6, .span-8 { grid-column: span 12; }
+    .st-CRUISE { color: var(--emerald); background: rgba(34,197,94,0.16); box-shadow: 0 0 14px rgba(34,197,94,0.28); }
+    .st-SLOW { color: var(--amber); background: rgba(245,158,11,0.16); box-shadow: 0 0 14px rgba(245,158,11,0.28); }
+    .st-BRAKE, .st-STOPPED { color: var(--red); background: rgba(239,68,68,0.20); box-shadow: 0 0 16px rgba(239,68,68,0.38); }
+
+    .top-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    button, select {
+      background: rgba(15, 23, 42, 0.85); color: var(--text);
+      border: 1px solid var(--border-soft); border-radius: 8px;
+      padding: 5px 10px; font-size: 0.76rem; font-weight: 600;
+      cursor: pointer; transition: all 0.15s ease;
     }
-    .card h3 {
-      margin: 0 0 10px 0; font-size: 0.85rem; text-transform: uppercase;
-      letter-spacing: 0.06em; color: var(--muted);
+    button:hover, select:hover { border-color: var(--cyan); color: #fff; }
+    button.active {
+      background: rgba(56, 189, 248, 0.22); border-color: var(--cyan); color: #e0f2fe;
+      box-shadow: 0 0 12px rgba(56,189,248,0.25);
     }
-    .state-pill {
-      display: inline-block; padding: 4px 12px; border-radius: 999px;
-      font-weight: 700; font-size: 0.9rem;
+    button.primary {
+      background: linear-gradient(135deg, #0284c7, #0ea5e9);
+      border-color: #38bdf8; color: #fff;
     }
-    .st-CRUISE { background: rgba(34,197,94,0.18); color: var(--green); border: 1px solid var(--green); }
-    .st-SLOW { background: rgba(245,158,11,0.18); color: var(--yellow); border: 1px solid var(--yellow); }
-    .st-BRAKE, .st-STOPPED { background: rgba(239,68,68,0.18); color: var(--red); border: 1px solid var(--red); }
-    .metric-row { display: flex; justify-content: space-between; margin: 8px 0 4px; font-size: 0.9rem; }
-    .bar-bg { height: 10px; background: #0f172a; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
-    .bar-fill { height: 100%; transition: width 0.15s ease; }
-    .kv-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; font-size: 0.88rem; }
-    .kv { background: #0f172a; padding: 8px 10px; border-radius: 6px; border: 1px solid #1e293b; }
-    .kv .k { color: var(--muted); font-size: 0.75rem; }
-    .kv .v { font-family: monospace; font-size: 0.98rem; font-weight: 700; margin-top: 2px; }
+
+    /* Side HUD Panels */
+    .hud-left, .hud-right {
+      position: fixed; top: 68px; bottom: 88px; width: 256px; z-index: 9;
+      display: flex; flex-direction: column; gap: 10px;
+      overflow-y: auto; scrollbar-width: thin;
+      pointer-events: auto;
+    }
+    .hud-left { left: 12px; }
+    .hud-right { right: 12px; }
+    .card { padding: 11px 12px; }
+    .card h4 {
+      margin: 0 0 8px 0; font-size: 0.68rem; text-transform: uppercase;
+      letter-spacing: 0.09em; color: var(--muted);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+
+    /* Radial Gauge */
+    .gauge-wrap { display: flex; flex-direction: column; align-items: center; position: relative; }
+    .gauge-svg { width: 178px; height: 118px; }
+    .gauge-center {
+      position: absolute; bottom: 8px; text-align: center; pointer-events: none;
+    }
+    .spd-num { font-size: 2.05rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+    .spd-unit { font-size: 0.68rem; color: var(--muted); letter-spacing: 0.08em; }
+    .spd-sub { font-size: 0.72rem; color: var(--cyan); margin-top: 2px; font-family: monospace; }
+
+    /* Mini Bars */
+    .bar-row { margin: 6px 0; font-size: 0.74rem; }
+    .bar-lbl { display: flex; justify-content: space-between; margin-bottom: 3px; }
+    .bar-bg { height: 7px; background: rgba(15,23,42,0.85); border-radius: 99px; overflow: hidden; border: 1px solid var(--border-soft); }
+    .bar-fill { height: 100%; border-radius: 99px; transition: width 0.16s ease, background 0.2s ease; }
+
+    .kv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 0.72rem; }
+    .kv {
+      background: rgba(15, 23, 42, 0.72); border: 1px solid var(--border-soft);
+      border-radius: 8px; padding: 6px 8px;
+    }
+    .kv .k { color: var(--muted); font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    .kv .v { font-family: monospace; font-weight: 700; font-size: 0.80rem; margin-top: 2px; }
+
+    /* Mini 8x8 A* Map */
     .map-grid {
-      display: grid; grid-template-columns: repeat(8, 28px); gap: 4px;
-      justify-content: center; margin: 8px 0;
+      display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px;
+      margin: 4px 0 8px 0;
     }
     .cell {
-      width: 28px; height: 28px; border-radius: 4px; display: flex;
-      align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700;
-      border: 1px solid #1e293b; background: #0f172a; color: var(--muted);
+      aspect-ratio: 1; border-radius: 3px; font-size: 0.56rem; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(148,163,184,0.12);
+      color: var(--muted);
     }
-    .cell.block { background: #334155; color: #94a3b8; }
-    .cell.closed47 { background: rgba(239,68,68,0.28); border-color: var(--red); color: var(--red); }
-    .cell.trail { background: rgba(56,189,248,0.16); border-color: #0369a1; color: var(--cyan); }
-    .cell.goal { border-color: var(--green); color: var(--green); }
-    .cell.car { background: var(--cyan); color: #082f49; border-color: #e0f2fe; }
-    .ids-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-    .trace-box {
-      height: 240px; overflow-y: auto; background: #090e17; border: 1px solid var(--border);
-      border-radius: 8px; padding: 8px; font-family: monospace; font-size: 0.82rem;
+    .cell.block { background: #2d3b52; color: #7c8da6; }
+    .cell.closed47 { background: rgba(239,68,68,0.35); border-color: var(--red); color: #fecaca; }
+    .cell.trail { background: rgba(56,189,248,0.16); border-color: rgba(56,189,248,0.35); color: var(--cyan); }
+    .cell.plan { background: rgba(168,85,247,0.22); border-color: rgba(56,189,248,0.75); color: #e0f2fe; }
+    .cell.goal { border-color: var(--emerald); color: var(--emerald); }
+    .cell.car { background: var(--cyan); color: #052034; box-shadow: 0 0 10px var(--cyan); }
+
+    /* IDS Grid */
+    .ids-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+    .ids-box {
+      background: rgba(15, 23, 42, 0.78); border: 1px solid var(--border-soft);
+      border-radius: 6px; padding: 4px; text-align: center;
     }
+    .ids-box .k { font-size: 0.54rem; color: var(--muted); text-transform: uppercase; }
+    .ids-box .v { font-size: 0.82rem; font-weight: 800; font-family: monospace; color: var(--red); }
+    .ids-box.ok .v { color: var(--emerald); }
+
+    /* Chaos Demo Buttons */
+    .chaos-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .chaos-btn {
+      font-size: 0.68rem; padding: 5px 6px; border-radius: 7px;
+      text-align: center; border: 1px solid rgba(255,255,255,0.1);
+      background: rgba(15, 23, 42, 0.82);
+    }
+    .chaos-btn.warn:hover { border-color: var(--amber); color: var(--amber); }
+    .chaos-btn.danger:hover { border-color: var(--red); color: #fca5a5; }
+    .chaos-btn.ok:hover { border-color: var(--emerald); color: #86efac; }
+    .chaos-btn.on { background: rgba(239,68,68,0.28); border-color: var(--red); color: #fff; }
+
+    /* Bottom Dock */
+    .bottom-dock {
+      position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 10;
+      padding: 9px 14px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .dock-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .scrubber-wrap { position: relative; flex: 1; display: flex; align-items: center; min-width: 220px; }
+    .scrubber-wrap input[type=range] { width: 100%; accent-color: var(--cyan); cursor: pointer; margin: 0; }
+    .tick-label { font-family: monospace; font-size: 0.85rem; font-weight: 800; min-width: 96px; color: var(--cyan); }
+    .warn-strip {
+      font-family: monospace; font-size: 0.68rem; color: var(--amber);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      max-width: 48vw;
+    }
+
+    /* Traceback Drawer */
+    #traceDrawer {
+      position: fixed; left: 280px; right: 280px; bottom: 88px; max-height: 220px;
+      z-index: 12; display: none; flex-direction: column; padding: 10px 12px;
+      background: var(--glass-strong);
+    }
+    #traceDrawer.open { display: flex; }
+    .trace-list { overflow-y: auto; font-family: monospace; font-size: 0.72rem; margin-top: 6px; }
     .trace-item {
-      padding: 4px 8px; border-radius: 4px; margin-bottom: 4px; cursor: pointer;
-      display: flex; gap: 10px; align-items: baseline;
+      padding: 4px 6px; border-radius: 5px; display: flex; gap: 8px; cursor: pointer;
     }
-    .trace-item:hover { background: #172234; }
-    .trace-item.active { background: #1e293b; border-left: 3px solid var(--cyan); }
-    .tag { font-weight: 700; min-width: 56px; }
+    .trace-item:hover { background: rgba(56,189,248,0.12); }
+    .trace-item.active { background: rgba(56,189,248,0.22); border-left: 3px solid var(--cyan); }
+    .tag { font-weight: 800; min-width: 48px; }
     .tag-INFO { color: var(--cyan); }
     .tag-SEC { color: var(--red); }
-    .tag-NAV { color: var(--purple); }
-    .tag-V2V { color: var(--yellow); }
+    .tag-NAV { color: var(--violet); }
+    .tag-V2V { color: var(--amber); }
     .tag-THERM { color: #fb923c; }
     .tag-DIAG { color: #f43f5e; }
-    .tag-STATE { color: var(--green); }
+    .tag-STATE { color: var(--emerald); }
+    .tag-ENV { color: #38bdf8; }
+    .tag-ADAS { color: #f97316; }
+
+    /* Banner toast for live events */
+    #banner {
+      position: fixed; top: 114px; left: 50%; transform: translateX(-50%);
+      z-index: 13; padding: 6px 16px; border-radius: 999px;
+      font-size: 0.78rem; font-weight: 800; letter-spacing: 0.05em;
+      pointer-events: none; opacity: 0; transition: opacity 0.25s ease;
+    }
+    #banner.show { opacity: 1; }
+
+    /* Always-visible Active Mission + Live OBD-II Strip */
+    .mission-obd-bar {
+      position: fixed; top: 66px; left: 50%; transform: translateX(-50%);
+      z-index: 10; display: flex; align-items: center; gap: 10px; flex-wrap: nowrap;
+      padding: 5px 12px; max-width: calc(100vw - 548px); min-width: 340px;
+      border-radius: 999px;
+    }
+    .mission-obd-bar.sev-red { border-color: rgba(239,68,68,0.75); box-shadow: 0 0 22px rgba(239,68,68,0.32); }
+    .mission-obd-bar.sev-amber { border-color: rgba(245,158,11,0.7); box-shadow: 0 0 18px rgba(245,158,11,0.24); }
+    .mission-obd-bar.sev-violet { border-color: rgba(168,85,247,0.7); box-shadow: 0 0 18px rgba(168,85,247,0.26); }
+    .mission-obd-bar.sev-emerald { border-color: rgba(34,197,94,0.65); box-shadow: 0 0 16px rgba(34,197,94,0.22); }
+    .mission-chip {
+      display: flex; align-items: center; gap: 6px; white-space: nowrap;
+      font-size: 0.72rem; font-weight: 800; letter-spacing: 0.03em;
+    }
+    .m-code {
+      padding: 2px 7px; border-radius: 999px; font-size: 0.64rem; font-weight: 900;
+      background: rgba(56,189,248,0.2); color: var(--cyan); border: 1px solid var(--cyan);
+    }
+    .sev-red .m-code { background: rgba(239,68,68,0.25); color: #fecaca; border-color: var(--red); }
+    .sev-amber .m-code { background: rgba(245,158,11,0.22); color: #fde68a; border-color: var(--amber); }
+    .sev-violet .m-code { background: rgba(168,85,247,0.24); color: #e9d5ff; border-color: var(--violet); }
+    .sev-emerald .m-code { background: rgba(34,197,94,0.22); color: #bbf7d0; border-color: var(--emerald); }
+    .obd-sep { width: 1px; height: 18px; background: var(--border-soft); flex-shrink: 0; }
+    .obd-live {
+      display: flex; align-items: center; gap: 8px; font-family: monospace;
+      font-size: 0.67rem; white-space: nowrap; color: #cbd5e1;
+    }
+    .obd-live b { color: #f8fafc; }
+    .obd-dtc {
+      padding: 1px 6px; border-radius: 5px; font-weight: 800;
+      background: rgba(34,197,94,0.16); color: var(--emerald);
+      border: 1px solid rgba(34,197,94,0.35);
+    }
+    .obd-dtc.fault {
+      background: rgba(239,68,68,0.28); color: #fecaca;
+      border-color: var(--red); animation: dtcPulse 0.9s infinite alternate;
+    }
+    @keyframes dtcPulse { from { opacity: 0.72; } to { opacity: 1; } }
+
+    /* Mission Pills inside Bottom Dock */
+    .mission-strip {
+      display: flex; gap: 5px; overflow-x: auto; padding-bottom: 1px;
+      scrollbar-width: none;
+    }
+    .mission-strip::-webkit-scrollbar { display: none; }
+    .m-pill {
+      flex-shrink: 0; font-size: 0.63rem; padding: 3px 8px; border-radius: 999px;
+      border: 1px solid var(--border-soft); background: rgba(15,23,42,0.75);
+      color: var(--muted); font-weight: 700; cursor: pointer;
+    }
+    .m-pill.done { border-color: rgba(34,197,94,0.45); color: #86efac; }
+    .m-pill.now {
+      border-color: var(--cyan); background: rgba(56,189,248,0.24); color: #fff;
+      box-shadow: 0 0 10px rgba(56,189,248,0.35);
+    }
+    .m-pill.now.red { border-color: var(--red); background: rgba(239,68,68,0.3); box-shadow: 0 0 10px rgba(239,68,68,0.4); }
+    .m-pill.now.amber { border-color: var(--amber); background: rgba(245,158,11,0.28); box-shadow: 0 0 10px rgba(245,158,11,0.35); }
+    .m-pill.now.violet { border-color: var(--violet); background: rgba(168,85,247,0.28); box-shadow: 0 0 10px rgba(168,85,247,0.35); }
+
+    .cam-hint {
+      position: fixed; bottom: 118px; left: 50%; transform: translateX(-50%);
+      font-size: 0.64rem; color: rgba(203, 213, 225, 0.52); pointer-events: none; z-index: 3;
+      letter-spacing: 0.04em;
+    }
+    .hud-left, .hud-right { bottom: 118px; }
+    #traceDrawer { bottom: 118px; }
+    @media (max-width: 1160px) {
+      .mission-obd-bar { max-width: calc(100vw - 24px); top: 68px; }
+      .hud-left, .hud-right { top: 106px; }
+    }
+    .live-badge {
+      display: none; padding: 3px 8px; border-radius: 99px; font-size: 0.66rem; font-weight: 800;
+      background: rgba(239,68,68,0.24); color: #fca5a5; border: 1px solid var(--red);
+    }
+    .live-badge.on { display: inline-block; }
+
+    @media (max-width: 1080px) {
+      .hud-left, .hud-right { width: 215px; }
+      #traceDrawer { left: 16px; right: 16px; }
+    }
+    @media (max-width: 820px) {
+      .hud-right { display: none; }
+      .hud-left { width: 195px; }
+    }
   </style>
 </head>
 <body>
-  <div class="header">
-    <div>
-      <div class="title">SmartEV — 70-Second Real-Time Cockpit &amp; Traceback Viewer</div>
-      <div style="font-size:0.8rem;color:var(--muted);">Live replay of C simulation telemetry (<code style="color:var(--cyan);">telemetry_data.js</code>)</div>
+  <canvas id="scene3d"></canvas>
+  <div id="edgeGlow"></div>
+  <div id="banner" class="glass"></div>
+
+  <!-- Always-Visible Active Mission + Live OBD-II Diagnostic Strip -->
+  <div id="missionObdBar" class="mission-obd-bar glass">
+    <div class="mission-chip">
+      <span class="m-code" id="mCode">M1</span>
+      <span id="mTitle">Wake the Car</span>
     </div>
-    <div class="controls">
+    <div class="obd-sep"></div>
+    <div class="obd-live">
+      <span>OBD 0x0D:<b id="obdSpd">0</b></span>
+      <span>0x05:<b id="obdCool">70°C</b></span>
+      <span>0x5B:<b id="obdSoc">80%</b></span>
+      <span class="obd-dtc" id="obdDtc">DTC: NONE</span>
+    </div>
+  </div>
+
+  <div class="cam-hint">Drag to orbit 360° • Scroll to zoom • Double-click to reset camera</div>
+
+  <!-- Top Navigation & Camera Bar -->
+  <div class="topbar glass">
+    <div class="brand">
+      <div class="brand-dot" id="brandDot"></div>
+      <div>
+        <div class="brand-title">SmartEV HYPER-COCKPIT 3D</div>
+        <div class="brand-sub" id="presetDesc">Digital Twin • WebGL • C11 ECU Telemetry</div>
+      </div>
+      <span id="stateBadge" class="pill-state st-STOPPED">STOPPED</span>
+      <span id="liveBadge" class="live-badge">LIVE OVERRIDE</span>
+    </div>
+
+    <div class="top-group">
+      <select id="selPreset" title="Select Drive Scenario"></select>
+      <button id="btnViewCity" class="active">3D A* City</button>
+      <button id="btnViewHighway">3D Highway</button>
+      <button data-cam="city" class="cam-btn active">Overview</button>
+      <button data-cam="chase" class="cam-btn">Chase</button>
+      <button data-cam="low" class="cam-btn">Low</button>
+      <button data-cam="hood" class="cam-btn">Hood</button>
+      <button data-cam="top" class="cam-btn">Top</button>
+      <button id="btnAudio" title="Toggle synthesized EV audio">🔇 SFX</button>
+    </div>
+  </div>
+
+  <!-- Left HUD: Powertrain, Thermal, Environment -->
+  <div class="hud-left">
+    <div class="card glass">
+      <h4><span>Powertrain</span><span id="valPwmTag" style="color:var(--violet);">PWM 0%</span></h4>
+      <div class="gauge-wrap">
+        <svg class="gauge-svg" viewBox="0 0 200 130">
+          <path d="M 22 110 A 78 78 0 1 1 178 110" fill="none" stroke="rgba(148,163,184,0.18)" stroke-width="12" stroke-linecap="round"/>
+          <path id="arcPwm" d="M 22 110 A 78 78 0 1 1 178 110" fill="none" stroke="rgba(168,85,247,0.45)" stroke-width="5" stroke-linecap="round" stroke-dasharray="326" stroke-dashoffset="326"/>
+          <path id="arcSpeed" d="M 22 110 A 78 78 0 1 1 178 110" fill="none" stroke="#38bdf8" stroke-width="12" stroke-linecap="round" stroke-dasharray="326" stroke-dashoffset="326"/>
+        </svg>
+        <div class="gauge-center">
+          <div class="spd-num" id="valSpeed">0.0</div>
+          <div class="spd-unit">KM/H</div>
+          <div class="spd-sub" id="valTarget">TGT 0 KM/H</div>
+        </div>
+      </div>
+
+      <div class="bar-row">
+        <div class="bar-lbl"><span>Battery SoC</span><span id="valSoc">80.00%</span></div>
+        <div class="bar-bg"><div id="barSoc" class="bar-fill" style="width:80%;background:var(--emerald);"></div></div>
+      </div>
+      <div class="kv-grid" style="margin-top:8px;">
+        <div class="kv"><div class="k">Regen Gain</div><div class="v" id="valRegen" style="color:var(--emerald);">+0.000%</div></div>
+        <div class="kv"><div class="k">Grade Slope</div><div class="v" id="valGrade">0.0%</div></div>
+        <div class="kv"><div class="k">Media</div><div class="v" id="valMedia">OFF</div></div>
+        <div class="kv"><div class="k">Steer / Haz</div><div class="v" id="valSteerHaz">0° / OFF</div></div>
+      </div>
+    </div>
+
+    <div class="card glass">
+      <h4><span>Thermal &amp; Diagnostics</span><span id="valDtc" style="color:var(--emerald);">NO DTC</span></h4>
+      <div class="bar-row">
+        <div class="bar-lbl"><span>Coolant (<span id="valFan">FAN OFF</span>)</span><span id="valCool">70.0 °C</span></div>
+        <div class="bar-bg"><div id="barCool" class="bar-fill" style="width:55%;background:var(--cyan);"></div></div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-lbl"><span>Battery Pack</span><span id="valBatt">35.0 °C</span></div>
+        <div class="bar-bg"><div id="barBatt" class="bar-fill" style="width:45%;background:var(--emerald);"></div></div>
+      </div>
+      <div class="kv-grid" style="margin-top:8px;">
+        <div class="kv"><div class="k">Fused / TTC</div><div class="v" id="valTtc">SAFE</div></div>
+        <div class="kv"><div class="k">Sensors (L/C)</div><div class="v" id="valLC">CLEAR</div></div>
+        <div class="kv"><div class="k">Weather</div><div class="v" id="valWeather">CLEAR</div></div>
+        <div class="kv"><div class="k">TPMS / DMS</div><div class="v" id="valTpms">34 PSI / OK</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right HUD: 8x8 A* Map, IDS Shield, Live Chaos Triggers -->
+  <div class="hud-right">
+    <div class="card glass">
+      <h4><span>A* Navigation (8×8)</span><span id="valPos">(0,0) | R:0</span></h4>
+      <div id="mapGrid" class="map-grid"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;font-family:monospace;font-size:0.68rem;">
+        <span style="color:var(--muted);" id="valGps">12.9340, 77.5340</span>
+        <span style="color:var(--cyan);font-weight:800;" id="valTurn">↑ E</span>
+      </div>
+    </div>
+
+    <div class="card glass">
+      <h4><span>CAN &amp; V2V IDS Shield</span><span id="idV2v" style="color:var(--cyan);">V2V 0/0/0</span></h4>
+      <div class="ids-grid">
+        <div class="ids-box ok"><div class="k">Valid</div><div class="v" id="idValid">0</div></div>
+        <div class="ids-box"><div class="k">Unk</div><div class="v" id="idUnk">0</div></div>
+        <div class="ids-box"><div class="k">Len</div><div class="v" id="idLen">0</div></div>
+        <div class="ids-box"><div class="k">Flood</div><div class="v" id="idFld">0</div></div>
+        <div class="ids-box"><div class="k">Csum</div><div class="v" id="idCs">0</div></div>
+        <div class="ids-box"><div class="k">Repl</div><div class="v" id="idRpl">0</div></div>
+        <div class="ids-box"><div class="k">Range</div><div class="v" id="idRng">0</div></div>
+        <div class="ids-box"><div class="k">Diag</div><div class="v" id="idDiag">0</div></div>
+      </div>
+    </div>
+
+    <div class="card glass">
+      <h4><span>Live Viva Injector</span><span style="color:var(--amber);">Interactive</span></h4>
+      <div class="chaos-grid">
+        <button class="chaos-btn danger" id="chObst">Obstacle</button>
+        <button class="chaos-btn danger" id="chPed">Pedestrian</button>
+        <button class="chaos-btn warn" id="chV2v">V2V Brake</button>
+        <button class="chaos-btn danger" id="chCyber">Cyber Flood</button>
+        <button class="chaos-btn warn" id="chRain">Rain Storm</button>
+        <button class="chaos-btn warn" id="chFog">Dense Fog</button>
+        <button class="chaos-btn danger" id="chHot">Overheat</button>
+        <button class="chaos-btn warn" id="chTpms">Flat Tire</button>
+        <button class="chaos-btn warn" id="chHill">Downhill -11%</button>
+        <button class="chaos-btn ok" id="chClear">Clear All</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Expandable Traceback Drawer -->
+  <div id="traceDrawer" class="glass">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <span style="font-size:0.74rem;font-weight:800;letter-spacing:0.06em;color:var(--cyan);">EVENT &amp; TRACEBACK HISTORY (CLICK ANY ROW TO JUMP)</span>
+      <button id="btnCloseTrace" style="padding:2px 8px;">Close</button>
+    </div>
+    <div id="traceList" class="trace-list"></div>
+  </div>
+
+  <!-- Bottom Playback Dock -->
+  <div class="bottom-dock glass">
+    <div id="missionStrip" class="mission-strip"></div>
+    <div class="dock-row">
       <button id="btnPlay" class="primary">Play</button>
       <button id="btnPrev">-1s</button>
       <button id="btnNext">+1s</button>
       <button id="btnReset">Reset</button>
-      <label style="font-size:0.85rem;color:var(--muted);">Speed:
-        <select id="selSpeed">
-          <option value="1000">1x (Real-time 1s)</option>
-          <option value="350" selected>3x (Demo)</option>
-          <option value="150">7x (Fast)</option>
-        </select>
-      </label>
+      <select id="selSpeed" title="Playback Speed">
+        <option value="1000">1x (Real)</option>
+        <option value="320" selected>3x (Demo)</option>
+        <option value="130">8x (Fast)</option>
+      </select>
+      <span class="tick-label" id="tickLabel">t = 00 / 140s</span>
+      <div class="scrubber-wrap">
+        <input type="range" id="scrubber" min="0" max="140" value="0" />
+      </div>
+      <button id="btnTrace">Traceback Log</button>
     </div>
-  </div>
-
-  <div class="timeline">
-    <span class="tick-badge" id="tickLabel">t = 00 / 70s</span>
-    <input type="range" id="scrubber" min="0" max="70" value="0" />
-    <span id="stateBadge" class="state-pill st-STOPPED">STOPPED</span>
-  </div>
-
-  <div class="grid-layout">
-    <!-- Powertrain & Battery -->
-    <div class="card span-4">
-      <h3>Powertrain &amp; Battery</h3>
-      <div class="metric-row"><span>Speed / Target</span><span id="valSpeed">0.0 / 0 km/h</span></div>
-      <div class="bar-bg"><div id="barSpeed" class="bar-fill" style="width:0%;background:var(--cyan);"></div></div>
-
-      <div class="metric-row"><span>Motor PWM Duty</span><span id="valPwm">0.0%</span></div>
-      <div class="bar-bg"><div id="barPwm" class="bar-fill" style="width:0%;background:var(--purple);"></div></div>
-
-      <div class="metric-row"><span>Battery SoC (Regen)</span><span id="valSoc">80.00% (+0.000%)</span></div>
-      <div class="bar-bg"><div id="barSoc" class="bar-fill" style="width:80%;background:var(--green);"></div></div>
-
-      <div class="kv-grid" style="margin-top:12px;">
-        <div class="kv"><div class="k">Media</div><div class="v" id="valMedia">OFF</div></div>
-        <div class="kv"><div class="k">Hazard Lights</div><div class="v" id="valHazard">OFF</div></div>
-      </div>
-    </div>
-
-    <!-- Thermal, Perception & V2V -->
-    <div class="card span-4">
-      <h3>Thermal, Perception &amp; V2V</h3>
-      <div class="kv-grid">
-        <div class="kv"><div class="k">Coolant / Fan</div><div class="v" id="valCool">70.0 C / OFF</div></div>
-        <div class="kv"><div class="k">Battery Temp / DTC</div><div class="v" id="valBatt">35.0 C / NONE</div></div>
-        <div class="kv"><div class="k">LiDAR / Camera</div><div class="v" id="valSensors">999 / 999 m</div></div>
-        <div class="kv"><div class="k">Fused Dist / TTC</div><div class="v" id="valTtc">999.0 m / 999.0 s</div></div>
-      </div>
-      <div class="kv" style="margin-top:8px;">
-        <div class="k">Active Warnings</div>
-        <div class="v" id="valWarn" style="font-size:0.82rem;color:var(--yellow);word-break:break-word;">NONE</div>
-      </div>
-    </div>
-
-    <!-- 8x8 A* Navigation Map -->
-    <div class="card span-4">
-      <h3>A* Navigation Map (8x8)</h3>
-      <div id="mapGrid" class="map-grid"></div>
-      <div class="kv-grid" style="margin-top:8px;">
-        <div class="kv"><div class="k">Cell / Replans</div><div class="v" id="valPos">(0, 0) | 0</div></div>
-        <div class="kv"><div class="k">GPS (Lat, Lon)</div><div class="v" id="valGps" style="font-size:0.82rem;">12.9340, 77.5340</div></div>
-      </div>
-    </div>
-
-    <!-- Cybersecurity / IDS -->
-    <div class="card span-4">
-      <h3>Cybersecurity &amp; IDS Counters</h3>
-      <div class="ids-grid">
-        <div class="kv"><div class="k">CAN Valid</div><div class="v" id="idValid" style="color:var(--green);">0</div></div>
-        <div class="kv"><div class="k">Unknown</div><div class="v" id="idUnk" style="color:var(--red);">0</div></div>
-        <div class="kv"><div class="k">Bad Len</div><div class="v" id="idLen" style="color:var(--red);">0</div></div>
-        <div class="kv"><div class="k">CAN Flood</div><div class="v" id="idFld" style="color:var(--red);">0</div></div>
-        <div class="kv"><div class="k">Bad Csum</div><div class="v" id="idCs" style="color:var(--red);">0</div></div>
-        <div class="kv"><div class="k">Replay</div><div class="v" id="idRpl" style="color:var(--red);">0</div></div>
-        <div class="kv"><div class="k">Out-of-Rng</div><div class="v" id="idRng" style="color:var(--red);">0</div></div>
-        <div class="kv"><div class="k">Diag Spoof</div><div class="v" id="idDiag" style="color:var(--red);">0</div></div>
-      </div>
-      <div class="kv" style="margin-top:8px;">
-        <div class="k">V2V UDP (Accepted / Dropped / Flood)</div>
-        <div class="v" id="idV2v">0 / 0 / 0</div>
-      </div>
-    </div>
-
-    <!-- Previous Tracebacks & Event History -->
-    <div class="card span-8">
-      <h3>Event &amp; Traceback History (0s → Current Tick — Click Any Row to Jump)</h3>
-      <div id="traceBox" class="trace-box"></div>
+    <div class="dock-row" style="justify-content:space-between;">
+      <div class="warn-strip" id="valWarn">Alerts: NONE</div>
+      <div style="font-size:0.68rem;color:var(--muted);" id="missionHint">M1: Wake 0s • M2: 90km/h 10s • M7: Attack 15s • M3: Obst 20s • M4: RoadClose 25s • M5: V2V 35s • M6: Heat 45-65s • M8-13: 72-136s</div>
     </div>
   </div>
 
   <script src="telemetry_data.js"></script>
+  <script src="scenarios_data.js"></script>
+  <script src="engine3d.js"></script>
   <script>
     const INITIAL_GRID = [
       [0,0,0,0,0,0,0,0],
@@ -224,77 +490,265 @@
       [0,0,0,1,0,0,0,0]
     ];
 
-    const data = window.SMARTEV_DATA || [];
-    const scrubber = document.getElementById("scrubber");
-    scrubber.max = Math.max(0, data.length - 1);
-
-    // Build deterministic traceback log from telemetry transitions
-    const tracebacks = [];
-    for (let i = 0; i < data.length; i++) {
-      const cur = data[i];
-      const prev = i > 0 ? data[i - 1] : null;
-      if (i === 0) {
-        tracebacks.push({ t: cur.t, tag: "INFO", msg: `Drive started (SoC=${cur.soc.toFixed(2)}%, State=${cur.state}, Media=${cur.mus ? "ON" : "OFF"})` });
-      } else {
-        if (cur.state !== prev.state) {
-          tracebacks.push({ t: cur.t, tag: "STATE", msg: `State transition ${prev.state} -> ${cur.state} (target=${cur.tgt.toFixed(0)} km/h, spd=${cur.spd.toFixed(1)} km/h)` });
-        }
-        if (cur.tgt !== prev.tgt && cur.state === prev.state) {
-          tracebacks.push({ t: cur.t, tag: "INFO", msg: `Target speed updated to ${cur.tgt.toFixed(0)} km/h` });
-        }
-        if (cur.unk > prev.unk) tracebacks.push({ t: cur.t, tag: "SEC", msg: `Rejected UNKNOWN CAN ID (0x666)` });
-        if (cur.len > prev.len) tracebacks.push({ t: cur.t, tag: "SEC", msg: `Rejected BAD LENGTH CAN frame` });
-        if (cur.fld > prev.fld) tracebacks.push({ t: cur.t, tag: "SEC", msg: `CAN FLOOD detected (>5 frames/tick) -> quarantined` });
-        if (cur.cs > prev.cs)   tracebacks.push({ t: cur.t, tag: "SEC", msg: `Rejected BAD CHECKSUM CAN frame` });
-        if (cur.rpl > prev.rpl) tracebacks.push({ t: cur.t, tag: "SEC", msg: `Blocked REPLAY attack (duplicate seq)` });
-        if (cur.rng > prev.rng) tracebacks.push({ t: cur.t, tag: "SEC", msg: `Blocked OUT-OF-RANGE CAN payload` });
-        if (cur.diag > prev.diag) tracebacks.push({ t: cur.t, tag: "SEC", msg: `Blocked unauthorized OBD-II clear (DIAG SPOOF)` });
-        if (cur.v2vf > prev.v2vf) tracebacks.push({ t: cur.t, tag: "SEC", msg: `V2V UDP FLOOD rate-limited (+${cur.v2vf - prev.v2vf} dropped)` });
-        if (cur.v2va > prev.v2va) tracebacks.push({ t: cur.t, tag: "V2V", msg: `Accepted V2V BRAKE warning -> SLOW 20 km/h` });
-        if (cur.v2vd > prev.v2vd) tracebacks.push({ t: cur.t, tag: "V2V", msg: `Dropped unknown V2V UDP packet` });
-        if (cur.obst && !prev.obst) tracebacks.push({ t: cur.t, tag: "STATE", msg: `Obstacle detected! Fused=${cur.fused.toFixed(2)} m, TTC=${cur.ttc.toFixed(2)} s` });
-        if (!cur.obst && prev.obst) tracebacks.push({ t: cur.t, tag: "INFO", msg: `Obstacle cleared` });
-        if (cur.repl > prev.repl) tracebacks.push({ t: cur.t, tag: "NAV", msg: `Road (4,7) closed -> A* replanned from (${cur.r},${cur.c})` });
-        if (cur.fan && !prev.fan) tracebacks.push({ t: cur.t, tag: "THERM", msg: `Coolant ${cur.cool.toFixed(1)} C >= 90 C -> Cooling fan ON` });
-        if (!cur.fan && prev.fan) tracebacks.push({ t: cur.t, tag: "THERM", msg: `Coolant ${cur.cool.toFixed(1)} C <= 80 C -> Cooling fan OFF` });
-        if (cur.dtc && !prev.dtc) tracebacks.push({ t: cur.t, tag: "DIAG", msg: `Battery ${cur.batt.toFixed(1)} C > 60 C -> DTC P0A7E stored, STOPPED` });
-        if (!cur.dtc && prev.dtc) tracebacks.push({ t: cur.t, tag: "DIAG", msg: `Battery ${cur.batt.toFixed(1)} C <= 60 C -> DTC P0A7E cleared, resuming` });
-      }
+    // Load presets (falls back cleanly to window.SMARTEV_DATA if needed)
+    const presets = window.SMARTEV_PRESETS || {
+      extended: { label: "Default C Telemetry", desc: "Loaded from telemetry_data.js", data: window.SMARTEV_DATA || [] }
+    };
+    const selPreset = document.getElementById("selPreset");
+    for (const [key, p] of Object.entries(presets)) {
+      const opt = document.createElement("option");
+      opt.value = key; opt.textContent = p.label;
+      selPreset.appendChild(opt);
     }
 
+    // Initialize 3D WebGL Engine
+    const ev3d = new SmartEV3D(document.getElementById("scene3d"));
+
+    // Synthesized Web Audio SFX (optional, zero audio files needed!)
+    let audioCtx = null, motorOsc = null, motorGain = null, sfxOn = false;
+    function initAudio() {
+      if (audioCtx) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      audioCtx = new AC();
+      motorOsc = audioCtx.createOscillator();
+      motorGain = audioCtx.createGain();
+      motorOsc.type = "triangle";
+      motorOsc.frequency.value = 60;
+      motorGain.gain.value = 0.0;
+      motorOsc.connect(motorGain);
+      motorGain.connect(audioCtx.destination);
+      motorOsc.start();
+    }
+    function playBeep(freq, dur, vol) {
+      if (!sfxOn || !audioCtx) return;
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.frequency.value = freq;
+      o.type = "sine";
+      g.gain.setValueAtTime(vol || 0.05, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime + dur);
+    }
+    function updateMotorAudio(d) {
+      if (!sfxOn || !audioCtx || !motorOsc) return;
+      const muted = !d.mus || d.mute;
+      const targetFreq = 58 + d.spd * 2.6 + (d.state === "BRAKE" ? 45 : 0);
+      motorOsc.frequency.setTargetAtTime(targetFreq, audioCtx.currentTime, 0.08);
+      motorGain.gain.setTargetAtTime(muted ? 0.008 : Math.min(0.045, d.spd * 0.00055), audioCtx.currentTime, 0.08);
+    }
+
+    let data = [];
+    let tracebacks = [];
     let idx = 0;
     let timer = null;
+    let liveOverride = null; // Manual viva demo overrides!
+
+    // Exact JS mirror of nav.c A* pathfinder so 3D city & mini-map match C 100%!
+    function computeAStarPath(sr, sc, closed47) {
+      const N = 8, gr = 7, gc = 7;
+      const g = Array.from({length: N}, () => Array(N).fill(1e9));
+      const f = Array.from({length: N}, () => Array(N).fill(1e9));
+      const open = Array.from({length: N}, () => Array(N).fill(false));
+      const closed = Array.from({length: N}, () => Array(N).fill(false));
+      const parent = Array.from({length: N}, () => Array(N).fill(null));
+      g[sr][sc] = 0;
+      f[sr][sc] = Math.abs(sr - gr) + Math.abs(sc - gc);
+      open[sr][sc] = true;
+      const dirs = [[-1,0],[1,0],[0,-1],[0,1]];
+      let found = false;
+      while (true) {
+        let best = 1e9, cr = -1, cc = -1;
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            if (open[r][c] && f[r][c] < best) { best = f[r][c]; cr = r; cc = c; }
+          }
+        }
+        if (cr === -1) break;
+        if (cr === gr && cc === gc) { found = true; break; }
+        open[cr][cc] = false; closed[cr][cc] = true;
+        for (const [dr, dc] of dirs) {
+          const nr = cr + dr, nc = cc + dc;
+          if (nr < 0 || nr >= N || nc < 0 || nc >= N) continue;
+          if (closed[nr][nc]) continue;
+          if (INITIAL_GRID[nr][nc] === 1 || (closed47 && nr === 4 && nc === 7)) continue;
+          const tg = g[cr][cc] + 1;
+          if (tg < g[nr][nc]) {
+            parent[nr][nc] = [cr, cc];
+            g[nr][nc] = tg;
+            f[nr][nc] = tg + Math.abs(nr - gr) + Math.abs(nc - gc);
+            open[nr][nc] = true;
+          }
+        }
+      }
+      if (!found) return [[sr, sc]];
+      const path = [];
+      let cur = [gr, gc];
+      while (cur && !(cur[0] === sr && cur[1] === sc)) {
+        path.push(cur);
+        cur = parent[cur[0]][cur[1]];
+      }
+      path.push([sr, sc]);
+      path.reverse();
+      return path;
+    }
+
+    function computeNavSync(i, d, planPath) {
+      // Smooth continuous position locked strictly to actual data[] cell transitions!
+      let prevIdx = i;
+      while (prevIdx > 0 && data[prevIdx - 1].r === d.r && data[prevIdx - 1].c === d.c) prevIdx--;
+      let nextIdx = i + 1;
+      while (nextIdx < data.length && data[nextIdx].r === d.r && data[nextIdx].c === d.c) nextIdx++;
+
+      let ir = d.r, ic = d.c;
+      let tr = d.r, tc = d.c;
+      if (nextIdx < data.length) {
+        tr = data[nextIdx].r;
+        tc = data[nextIdx].c;
+        const span = Math.max(1, nextIdx - prevIdx);
+        const rawFrac = (i - prevIdx) / span;
+        // Only interpolate forward while actually moving (stops dead on BRAKE/STOPPED!)
+        if (d.spd > 0.1) {
+          ir = d.r + (tr - d.r) * Math.min(0.95, rawFrac);
+          ic = d.c + (tc - d.c) * Math.min(0.95, rawFrac);
+        }
+      } else if (planPath.length > 1) {
+        tr = planPath[1][0];
+        tc = planPath[1][1];
+      }
+
+      // Current heading from previous distinct cell -> current cell (for accurate turn detection)
+      let prevCell = [d.r, d.c];
+      for (let k = i - 1; k >= 0; k--) {
+        if (data[k].r !== d.r || data[k].c !== d.c) { prevCell = [data[k].r, data[k].c]; break; }
+      }
+      const pdr = d.r - prevCell[0], pdc = d.c - prevCell[1];
+      const ndr = (planPath.length > 1 ? planPath[1][0] - d.r : tr - d.r);
+      const ndc = (planPath.length > 1 ? planPath[1][1] - d.c : tc - d.c);
+
+      let headingRad = Math.PI / 2; // East default (+X)
+      if (ndr !== 0 || ndc !== 0) headingRad = Math.atan2(ndc, ndr);
+      else if (pdr !== 0 || pdc !== 0) headingRad = Math.atan2(pdc, pdr);
+
+      const compass = (ndr === -1) ? "N" : (ndr === 1) ? "S" : (ndc === -1) ? "W" : (ndc === 1) ? "E" : "G";
+      let turn = "STRAIGHT";
+      if (d.r === 7 && d.c === 7) turn = "ARRIVED";
+      else if ((pdr !== 0 || pdc !== 0) && (ndr !== 0 || ndc !== 0)) {
+        const dot = pdr * ndr + pdc * ndc;
+        const cross = pdr * ndc - pdc * ndr; // grid (r=down, c=right): cross>0 means left turn
+        if (dot < 0) turn = "U-TURN";
+        else if (dot === 0) turn = cross > 0 ? "LEFT" : "RIGHT";
+      }
+      return { r: ir, c: ic, targetR: tr, targetC: tc, headingRad, turn, compass };
+    }
+
+    function buildTracebacks(arr) {
+      const tb = [];
+      for (let i = 0; i < arr.length; i++) {
+        const cur = arr[i], prev = i > 0 ? arr[i - 1] : null;
+        if (i === 0) {
+          tb.push({ t: cur.t, tag: "INFO", msg: `Drive started (SoC=${cur.soc.toFixed(2)}%, State=${cur.state})` });
+          continue;
+        }
+        if (cur.state !== prev.state) tb.push({ t: cur.t, tag: "STATE", msg: `State ${prev.state} → ${cur.state} (spd=${cur.spd.toFixed(1)}, tgt=${cur.tgt.toFixed(0)} km/h)` });
+        if (cur.unk > prev.unk) tb.push({ t: cur.t, tag: "SEC", msg: `Blocked UNKNOWN CAN ID 0x666` });
+        if (cur.len > prev.len) tb.push({ t: cur.t, tag: "SEC", msg: `Blocked BAD LENGTH frame` });
+        if (cur.fld > prev.fld) tb.push({ t: cur.t, tag: "SEC", msg: `CAN FLOOD quarantined (+${cur.fld - prev.fld})` });
+        if (cur.cs > prev.cs) tb.push({ t: cur.t, tag: "SEC", msg: `Rejected BAD CHECKSUM frame` });
+        if (cur.rpl > prev.rpl) tb.push({ t: cur.t, tag: "SEC", msg: `Blocked REPLAY attack` });
+        if (cur.rng > prev.rng) tb.push({ t: cur.t, tag: "SEC", msg: `Blocked OUT-OF-RANGE / STEER SPOOF` });
+        if (cur.diag > prev.diag) tb.push({ t: cur.t, tag: "SEC", msg: `Blocked DIAG SPOOF (0x7E0)` });
+        if (cur.v2vf > prev.v2vf) tb.push({ t: cur.t, tag: "SEC", msg: `V2V UDP FLOOD rate-limited (+${cur.v2vf - prev.v2vf})` });
+        if (cur.v2va > prev.v2va) tb.push({ t: cur.t, tag: "V2V", msg: `V2V BRAKE accepted → SLOW 20 km/h` });
+        if (cur.v2vd > prev.v2vd) tb.push({ t: cur.t, tag: "V2V", msg: `Dropped unknown V2V packet` });
+        if (cur.ped && !prev.ped) tb.push({ t: cur.t, tag: "ADAS", msg: `PEDESTRIAN detected! TTC=${cur.ttc.toFixed(2)}s → AEB BRAKE` });
+        else if (cur.obst && !prev.obst) tb.push({ t: cur.t, tag: "STATE", msg: `Obstacle detected! Fused=${cur.fused.toFixed(2)}m, TTC=${cur.ttc.toFixed(2)}s` });
+        if (!cur.obst && prev.obst) tb.push({ t: cur.t, tag: "INFO", msg: `Obstacle/Pedestrian cleared` });
+        if (cur.repl > prev.repl) tb.push({ t: cur.t, tag: "NAV", msg: `Road (4,7) closed → A* replanned from (${cur.r},${cur.c})` });
+        if (cur.fan && !prev.fan) tb.push({ t: cur.t, tag: "THERM", msg: `Coolant ${cur.cool.toFixed(1)}°C ≥ 90°C → Fan ON` });
+        if (!cur.fan && prev.fan) tb.push({ t: cur.t, tag: "THERM", msg: `Coolant ${cur.cool.toFixed(1)}°C ≤ 80°C → Fan OFF` });
+        if (cur.dtc && !prev.dtc) tb.push({ t: cur.t, tag: "DIAG", msg: `Battery ${cur.batt.toFixed(1)}°C > 60°C → P0A7E, STOPPED` });
+        if (!cur.dtc && prev.dtc) tb.push({ t: cur.t, tag: "DIAG", msg: `DTC P0A7E cleared → resuming` });
+        if (cur.wmode !== prev.wmode) tb.push({ t: cur.t, tag: "ENV", msg: `Weather → ${cur.wmode===1?"RAIN":cur.wmode===2?"FOG":"CLEAR"}` });
+        if (cur.grade !== prev.grade) tb.push({ t: cur.t, tag: "ENV", msg: `Road grade → ${cur.grade.toFixed(1)}%` });
+        if (cur.tpmsLow && !prev.tpmsLow) tb.push({ t: cur.t, tag: "DIAG", msg: `TPMS LOW (${cur.tpms} PSI) → DTC C0750` });
+        if (cur.drowsy && !prev.drowsy) tb.push({ t: cur.t, tag: "ADAS", msg: `Driver DROWSY → hazard & cap 30 km/h` });
+      }
+      return tb;
+    }
+
+    function flashBanner(msg, color) {
+      const b = document.getElementById("banner");
+      b.textContent = msg;
+      b.style.color = color;
+      b.style.borderColor = color;
+      b.classList.add("show");
+      clearTimeout(flashBanner._t);
+      flashBanner._t = setTimeout(() => b.classList.remove("show"), 2000);
+    }
 
     function render(i) {
       if (!data.length) return;
       idx = Math.max(0, Math.min(data.length - 1, i));
-      const d = data[idx];
-      scrubber.value = idx;
-      const maxTick = data.length > 0 ? data[data.length - 1].t : 0;
-      document.getElementById("tickLabel").textContent = `t = ${String(d.t).padStart(2, "0")} / ${maxTick}s`;
+      const base = data[idx];
+      const d = liveOverride ? Object.assign({}, base, liveOverride) : base;
+
+      document.getElementById("liveBadge").classList.toggle("on", !!liveOverride);
+      document.getElementById("scrubber").value = idx;
+      const maxTick = data[data.length - 1].t;
+      document.getElementById("tickLabel").textContent = `t = ${String(d.t).padStart(2,"0")} / ${maxTick}s`;
 
       const badge = document.getElementById("stateBadge");
       badge.textContent = d.state;
-      badge.className = `state-pill st-${d.state}`;
+      badge.className = `pill-state st-${d.state}`;
 
-      document.getElementById("valSpeed").textContent = `${d.spd.toFixed(1)} / ${d.tgt.toFixed(0)} km/h`;
-      document.getElementById("barSpeed").style.width = `${Math.min(100, (d.spd / 120) * 100)}%`;
+      // Radial SVG Speed & PWM Arcs (arc length = 326)
+      const spdFrac = Math.min(1, d.spd / 120);
+      const pwmFrac = Math.min(1, d.pwm / 100);
+      const arcSpd = document.getElementById("arcSpeed");
+      arcSpd.style.strokeDashoffset = (326 * (1 - spdFrac)).toFixed(1);
+      arcSpd.setAttribute("stroke",
+        d.state === "BRAKE" || d.state === "STOPPED" ? "#ef4444" :
+        d.state === "SLOW" ? "#f59e0b" :
+        d.spd > 80 ? "#a855f7" : "#38bdf8"
+      );
+      document.getElementById("arcPwm").style.strokeDashoffset = (326 * (1 - pwmFrac)).toFixed(1);
+      document.getElementById("valSpeed").textContent = d.spd.toFixed(1);
+      document.getElementById("valTarget").textContent = `TGT ${d.tgt.toFixed(0)} KM/H`;
+      document.getElementById("valPwmTag").textContent = `PWM ${d.pwm.toFixed(0)}%`;
 
-      document.getElementById("valPwm").textContent = `${d.pwm.toFixed(1)}%`;
-      document.getElementById("barPwm").style.width = `${d.pwm}%`;
-
-      document.getElementById("valSoc").textContent = `${d.soc.toFixed(2)}% (+${d.regen.toFixed(3)}%)`;
+      document.getElementById("valSoc").textContent = `${d.soc.toFixed(2)}%`;
       const socBar = document.getElementById("barSoc");
       socBar.style.width = `${d.soc}%`;
-      socBar.style.background = d.soc < 20 ? "var(--red)" : "var(--green)";
+      socBar.style.background = d.soc < 20 ? "var(--red)" : (d.grade < -2 || d.state === "BRAKE" ? "#10b981" : "var(--emerald)");
+      document.getElementById("valRegen").textContent = `+${d.regen.toFixed(3)}%`;
+      document.getElementById("valGrade").textContent = `${d.grade > 0 ? "+" : ""}${d.grade.toFixed(1)}%`;
+      document.getElementById("valMedia").textContent = !d.mus ? "OFF" : (d.mute ? "MUTED" : "PLAY");
+      document.getElementById("valSteerHaz").textContent = `${d.steer.toFixed(0)}° / ${d.haz ? "ON" : "OFF"}`;
 
-      document.getElementById("valMedia").textContent = !d.mus ? "OFF" : (d.mute ? "MUTED" : "PLAYING");
-      document.getElementById("valHazard").textContent = d.haz ? "ON" : "OFF";
-      document.getElementById("valCool").textContent = `${d.cool.toFixed(1)} C / ${d.fan ? "ON" : "OFF"}`;
-      document.getElementById("valBatt").textContent = `${d.batt.toFixed(1)} C / ${d.dtc ? "P0A7E" : "NONE"}`;
-      document.getElementById("valSensors").textContent = d.obst ? `${d.lidar.toFixed(1)} / ${d.cam.toFixed(1)} m` : "CLEAR";
-      document.getElementById("valTtc").textContent = d.obst ? `${d.fused.toFixed(2)} m / ${d.ttc.toFixed(2)} s` : "SAFE";
-      document.getElementById("valWarn").textContent = d.warn;
+      document.getElementById("valCool").textContent = `${d.cool.toFixed(1)} °C`;
+      document.getElementById("valFan").textContent = d.fan ? "FAN ON" : "FAN OFF";
+      const coolBar = document.getElementById("barCool");
+      coolBar.style.width = `${Math.min(100, (d.cool / 110) * 100)}%`;
+      coolBar.style.background = d.cool >= 90 ? "var(--red)" : "var(--cyan)";
+
+      document.getElementById("valBatt").textContent = `${d.batt.toFixed(1)} °C`;
+      const battBar = document.getElementById("barBatt");
+      battBar.style.width = `${Math.min(100, (d.batt / 80) * 100)}%`;
+      battBar.style.background = d.batt > 60 ? "var(--red)" : (d.batt > 48 ? "var(--amber)" : "var(--emerald)");
+
+      const dtcArr = [];
+      if (d.dtc) dtcArr.push("P0A7E");
+      if (d.dtcC) dtcArr.push("C0750");
+      const dtcEl = document.getElementById("valDtc");
+      dtcEl.textContent = dtcArr.length ? dtcArr.join(",") : "NO DTC";
+      dtcEl.style.color = dtcArr.length ? "var(--red)" : "var(--emerald)";
+
+      document.getElementById("valTtc").textContent = d.obst ? `${d.fused.toFixed(1)}m / ${d.ttc.toFixed(2)}s` : "SAFE";
+      document.getElementById("valLC").textContent = d.obst ? `${d.lidar.toFixed(0)}/${d.cam.toFixed(0)}m` : "CLEAR";
+      document.getElementById("valWeather").textContent = d.wmode === 1 ? `RAIN ${d.wint}%` : (d.wmode === 2 ? `FOG ${d.wint}%` : "CLEAR");
+      document.getElementById("valTpms").textContent = `${d.tpms} PSI / ${d.drowsy ? "DROWSY" : "OK"}`;
 
       document.getElementById("idValid").textContent = d.valid;
       document.getElementById("idUnk").textContent = d.unk;
@@ -304,55 +758,206 @@
       document.getElementById("idRpl").textContent = d.rpl;
       document.getElementById("idRng").textContent = d.rng;
       document.getElementById("idDiag").textContent = d.diag;
-      document.getElementById("idV2v").textContent = `${d.v2va} / ${d.v2vd} / ${d.v2vf}`;
+      document.getElementById("idV2v").textContent = `V2V ${d.v2va}/${d.v2vd}/${d.v2vf}`;
+      document.getElementById("valWarn").textContent = `Alerts: ${d.warn}`;
 
-      // Render 8x8 A* grid + trail up to idx
-      const visited = new Set();
-      for (let k = 0; k <= idx; k++) visited.add(`${data[k].r},${data[k].c}`);
+      // Edge glow mood
+      const glow = document.getElementById("edgeGlow");
+      glow.className = "";
+      if (d.dtc || d.batt > 60 || d.state === "BRAKE") glow.classList.add("alert-red");
+      else if (d.grade < -2) glow.classList.add("alert-regen");
+      else if (d.state === "SLOW" || d.spd > 80) glow.classList.add("alert-amber");
+
+      // Live exact A* planned path from current cell to (7,7)
+      const planPath = computeAStarPath(d.r, d.c, d.closed47);
+      const planSet = new Set(planPath.map(p => `${p[0]},${p[1]}`));
+      const navInfo = computeNavSync(idx, d, planPath);
+
+      // Mini 8x8 A* Grid (visited trail + glowing planned A* path!)
+      const visited = [];
+      const visitedSet = new Set();
+      for (let k = 0; k <= idx; k++) {
+        const key = `${data[k].r},${data[k].c}`;
+        if (!visitedSet.has(key)) { visitedSet.add(key); visited.push(key); }
+      }
       const mapEl = document.getElementById("mapGrid");
       mapEl.innerHTML = "";
       for (let r = 0; r < 8; r++) {
         for (let c = 0; c < 8; c++) {
           const cell = document.createElement("div");
           cell.className = "cell";
-          if (r === d.r && c === d.c) {
-            cell.classList.add("car");
-            cell.textContent = "EV";
-          } else if (r === 4 && c === 7 && d.closed47) {
-            cell.classList.add("closed47");
-            cell.textContent = "X";
-          } else if (INITIAL_GRID[r][c] === 1) {
-            cell.classList.add("block");
-            cell.textContent = "#";
-          } else if (r === 7 && c === 7) {
-            cell.classList.add("goal");
-            cell.textContent = "G";
-          } else if (visited.has(`${r},${c}`)) {
-            cell.classList.add("trail");
-            cell.textContent = "·";
-          }
+          const key = `${r},${c}`;
+          if (r === d.r && c === d.c) { cell.classList.add("car"); cell.textContent = "EV"; }
+          else if (r === 4 && c === 7 && d.closed47) { cell.classList.add("closed47"); cell.textContent = "X"; }
+          else if (INITIAL_GRID[r][c] === 1) { cell.classList.add("block"); cell.textContent = "#"; }
+          else if (r === 7 && c === 7) { cell.classList.add("goal"); cell.textContent = "G"; }
+          else if (planSet.has(key)) { cell.classList.add("plan"); cell.textContent = "•"; }
+          else if (visitedSet.has(key)) { cell.classList.add("trail"); cell.textContent = "·"; }
           mapEl.appendChild(cell);
         }
       }
-      document.getElementById("valPos").textContent = `(${d.r}, ${d.c}) | ${d.repl}`;
-      const lat = 12.9340 + 0.0005 * d.r;
-      const lon = 77.5340 + 0.0005 * d.c;
+      document.getElementById("valPos").textContent = `(${d.r},${d.c}) | R:${d.repl}`;
+      const lat = 12.9340 + 0.0005 * d.r, lon = 77.5340 + 0.0005 * d.c;
       document.getElementById("valGps").textContent = `${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+      const turnGlyph = navInfo.turn === "LEFT" ? "← LEFT" :
+                        navInfo.turn === "RIGHT" ? "→ RIGHT" :
+                        navInfo.turn === "U-TURN" ? "↺ U-TURN" :
+                        navInfo.turn === "ARRIVED" ? "★ GOAL" : "↑ STRAIGHT";
+      const turnEl = document.getElementById("valTurn");
+      turnEl.textContent = `${turnGlyph} (${navInfo.compass})`;
+      turnEl.style.color = navInfo.turn === "U-TURN" ? "var(--red)" :
+                           (navInfo.turn === "LEFT" || navInfo.turn === "RIGHT") ? "var(--amber)" :
+                           navInfo.turn === "ARRIVED" ? "var(--emerald)" : "var(--cyan)";
 
-      // Render previous tracebacks up to current tick d.t
-      const tbEl = document.getElementById("traceBox");
-      tbEl.innerHTML = "";
+      // Update traceback drawer highlight
+      const tbList = document.getElementById("traceList");
+      tbList.innerHTML = "";
       const visible = tracebacks.filter(item => item.t <= d.t);
       for (const item of visible) {
         const row = document.createElement("div");
         row.className = "trace-item" + (item.t === d.t ? " active" : "");
-        row.innerHTML = `<span style="color:var(--muted);">[t=${String(item.t).padStart(2,"0")}s]</span>` +
-                        `<span class="tag tag-${item.tag}">${item.tag}</span>` +
-                        `<span>${item.msg}</span>`;
-        row.onclick = () => { pause(); render(item.t); };
-        tbEl.appendChild(row);
+        row.innerHTML = `<span style="color:var(--muted);">[t=${String(item.t).padStart(3,"0")}s]</span><span class="tag tag-${item.tag}">${item.tag}</span><span>${item.msg}</span>`;
+        row.onclick = () => { pause(); liveOverride = null; render(item.t); };
+        tbList.appendChild(row);
       }
-      tbEl.scrollTop = tbEl.scrollHeight;
+      tbList.scrollTop = tbList.scrollHeight;
+
+      // Feed the 3D Engine (exact A* path, continuous position & heading!) & Web Audio
+      const activeM = renderMissionStrip(d.t);
+      updateMissionObdBar(d, activeM, dtcArr);
+      ev3d.updateTelemetry(d, visited, planPath, navInfo);
+      updateMotorAudio(d);
+    }
+
+    // Clickable Mission Milestones per Scenario Preset
+    const PRESET_MISSIONS = {
+      extended: [
+        { code: "M1",  start: 0,   end: 9,   title: "Wake the Car (40 km/h + Music)", sev: "emerald" },
+        { code: "M2",  start: 10,  end: 14,  title: "Highway 90 km/h + PID Overspeed", sev: "cyan" },
+        { code: "M7",  start: 15,  end: 19,  title: "Cyber Attack (0x666 / Flood / Replay)", sev: "red" },
+        { code: "M3",  start: 20,  end: 24,  title: "Obstacle AEB + Music Mute + Regen", sev: "red" },
+        { code: "M4",  start: 25,  end: 29,  title: "Road (4,7) Closed → A* U-Turn Replan", sev: "violet" },
+        { code: "M3C", start: 30,  end: 34,  title: "Obstacle Cleared → Resume Route", sev: "emerald" },
+        { code: "M5",  start: 35,  end: 44,  title: "V2V BRAKE (20 km/h) + UDP Flood", sev: "amber" },
+        { code: "M6A", start: 45,  end: 54,  title: "Coolant 95°C → Fan ON / Hysteresis", sev: "amber" },
+        { code: "M6B", start: 55,  end: 64,  title: "Battery 65°C → P0A7E + OBD Read", sev: "red" },
+        { code: "M6C", start: 65,  end: 71,  title: "Cool 40°C → DTC Clear & Resume", sev: "emerald" },
+        { code: "M8",  start: 72,  end: 82,  title: "Monsoon Rain + 3σ Sensor Mismatch", sev: "amber" },
+        { code: "M9",  start: 83,  end: 93,  title: "Hill Climb +9.5% & Regen -11%", sev: "emerald" },
+        { code: "M10", start: 94,  end: 101, title: "TPMS Flat Tire 23 PSI (C0750)", sev: "amber" },
+        { code: "M11", start: 102, end: 110, title: "Pedestrian AEB + Steer Spoof Blocked", sev: "red" },
+        { code: "M12", start: 111, end: 119, title: "Dense Fog + Cyber Storm + V2V", sev: "violet" },
+        { code: "M13", start: 120, end: 140, title: "Driver Drowsy → Auto-Park (7,7)", sev: "amber" }
+      ],
+      classic: [
+        { code: "M1", start: 0,  end: 9,  title: "Wake the Car (40 km/h)", sev: "emerald" },
+        { code: "M2", start: 10, end: 14, title: "Highway 90 km/h (PID)", sev: "cyan" },
+        { code: "M7", start: 15, end: 19, title: "Under Attack (CAN IDS)", sev: "red" },
+        { code: "M3", start: 20, end: 24, title: "Obstacle AEB + Regen", sev: "red" },
+        { code: "M4", start: 25, end: 34, title: "Road (4,7) Closed → A* Replan", sev: "violet" },
+        { code: "M5", start: 35, end: 44, title: "V2V BRAKE Warning", sev: "amber" },
+        { code: "M6", start: 45, end: 70, title: "Coolant, P0A7E & OBD-II", sev: "red" }
+      ],
+      cyber: [
+        { code: "C1", start: 0,  end: 7,  title: "Cruise 100 km/h", sev: "emerald" },
+        { code: "C2", start: 8,  end: 19, title: "CAN Flood / Csum / Steer Spoof", sev: "red" },
+        { code: "C3", start: 20, end: 24, title: "V2V UDP Flood Defense", sev: "amber" },
+        { code: "C4", start: 25, end: 33, title: "3σ Sensor Spoof Gate", sev: "violet" },
+        { code: "C5", start: 34, end: 44, title: "Second Flood + Steer Spoof", sev: "red" },
+        { code: "C6", start: 45, end: 49, title: "Road (4,7) Closed → A* Replan", sev: "violet" },
+        { code: "C7", start: 50, end: 72, title: "Pedestrian AEB + Replay Audit", sev: "red" }
+      ],
+      monsoon: [
+        { code: "W1", start: 0,  end: 19, title: "Heavy Rain 95% (Cap 50)", sev: "cyan" },
+        { code: "W2", start: 20, end: 29, title: "3σ Sensor Disagreement", sev: "amber" },
+        { code: "W3", start: 30, end: 35, title: "TPMS Leak 22 PSI (C0750)", sev: "amber" },
+        { code: "W4", start: 36, end: 45, title: "Pedestrian Crossing AEB", sev: "red" },
+        { code: "W5", start: 46, end: 63, title: "Dense Fog + Coolant 96°C", sev: "violet" },
+        { code: "W6", start: 64, end: 80, title: "Driver Drowsy → Recovery", sev: "amber" }
+      ],
+      limp: [
+        { code: "L1", start: 0,  end: 5,  title: "Start 21% SoC → <20% Cap", sev: "amber" },
+        { code: "L2", start: 6,  end: 11, title: "90 km/h Req Capped @ 30", sev: "amber" },
+        { code: "L3", start: 12, end: 21, title: "Hill Climb +10% & Fan ON", sev: "red" },
+        { code: "L4", start: 22, end: 35, title: "Downhill -12.5% Regen", sev: "emerald" },
+        { code: "L5", start: 36, end: 47, title: "Obstacle AEB + Regen", sev: "red" },
+        { code: "L6", start: 48, end: 72, title: "Battery 63°C P0A7E & Clear", sev: "red" }
+      ]
+    };
+    let activePresetKey = "extended";
+
+    function renderMissionStrip(curTick) {
+      const strip = document.getElementById("missionStrip");
+      const list = PRESET_MISSIONS[activePresetKey] || PRESET_MISSIONS.extended;
+      strip.innerHTML = "";
+      let activeM = list[0];
+      for (const m of list) {
+        if (curTick >= m.start && curTick <= m.end) activeM = m;
+        const b = document.createElement("button");
+        const isDone = curTick > m.end;
+        const isNow = curTick >= m.start && curTick <= m.end;
+        b.className = "m-pill" + (isDone ? " done" : "") + (isNow ? ` now ${m.sev}` : "");
+        b.textContent = `${m.code} (${m.start}s)`;
+        b.title = `${m.code}: ${m.title} — Click to jump`;
+        b.onclick = () => {
+          pause(); liveOverride = null;
+          const targetIdx = data.findIndex(x => x.t >= m.start);
+          render(targetIdx >= 0 ? targetIdx : 0);
+        };
+        strip.appendChild(b);
+      }
+      return activeM;
+    }
+
+    function updateMissionObdBar(d, activeM, dtcArr) {
+      const bar = document.getElementById("missionObdBar");
+      let code = activeM ? activeM.code : "M1";
+      let title = activeM ? activeM.title : "Driving";
+      let sev = activeM ? activeM.sev : "cyan";
+
+      if (liveOverride) {
+        code = "LIVE";
+        if (d.dtc) { title = "Battery Overheat — P0A7E"; sev = "red"; }
+        else if (d.ped) { title = "Pedestrian Crossing AEB"; sev = "red"; }
+        else if (d.obst) { title = `Obstacle AEB (TTC ${d.ttc.toFixed(2)}s)`; sev = "red"; }
+        else if (d.tpmsLow) { title = `TPMS Flat Tire ${d.tpms} PSI (C0750)`; sev = "amber"; }
+        else if (d.wmode === 1) { title = "Monsoon Rain Mode (Cap 50)"; sev = "cyan"; }
+        else if (d.wmode === 2) { title = "Dense Fog Mode (Cap 50)"; sev = "violet"; }
+        else if (d.grade < -2) { title = `Downhill ${d.grade.toFixed(1)}% Regen`; sev = "emerald"; }
+        else if ((d.warn || "").includes("V2V_BRK")) { title = "V2V BRAKE Warning → 20 km/h"; sev = "amber"; }
+        else if ((d.warn || "").includes("FLOOD")) { title = "CAN Flood Blocked by Shield"; sev = "red"; }
+      } else if (d.r === 7 && d.c === 7) {
+        title = "Arrived at Goal (7,7)!"; sev = "emerald";
+      }
+
+      bar.className = `mission-obd-bar glass sev-${sev}`;
+      document.getElementById("mCode").textContent = code;
+      document.getElementById("mTitle").textContent = title;
+      document.getElementById("obdSpd").textContent = `${d.spd.toFixed(0)}`;
+      document.getElementById("obdCool").textContent = `${d.cool.toFixed(0)}°C`;
+      document.getElementById("obdSoc").textContent = `${d.soc.toFixed(1)}%`;
+      const obdDtc = document.getElementById("obdDtc");
+      if (dtcArr.length) {
+        obdDtc.textContent = `DTC: ${dtcArr.join(",")}`;
+        obdDtc.classList.add("fault");
+      } else {
+        obdDtc.textContent = "DTC: NONE";
+        obdDtc.classList.remove("fault");
+      }
+    }
+
+    function loadPreset(key) {
+      pause();
+      liveOverride = null;
+      activePresetKey = key;
+      const p = presets[key];
+      if (!p) return;
+      data = p.data || [];
+      document.getElementById("presetDesc").textContent = p.desc;
+      document.getElementById("scrubber").max = Math.max(0, data.length - 1);
+      tracebacks = buildTracebacks(data);
+      ev3d.lastAtkSum = 0;
+      render(0);
     }
 
     function play() {
@@ -364,20 +969,128 @@
         render(idx + 1);
       }, interval);
     }
-
     function pause() {
       if (timer) { clearInterval(timer); timer = null; }
       document.getElementById("btnPlay").textContent = "Play";
     }
 
+    // Wire Playback Controls
     document.getElementById("btnPlay").onclick = () => timer ? pause() : play();
     document.getElementById("btnPrev").onclick = () => { pause(); render(idx - 1); };
     document.getElementById("btnNext").onclick = () => { pause(); render(idx + 1); };
-    document.getElementById("btnReset").onclick = () => { pause(); render(0); };
+    document.getElementById("btnReset").onclick = () => { pause(); liveOverride = null; render(0); };
     document.getElementById("selSpeed").onchange = () => { if (timer) { pause(); play(); } };
-    scrubber.oninput = (e) => { pause(); render(parseInt(e.target.value, 10)); };
+    document.getElementById("scrubber").oninput = (e) => { pause(); render(parseInt(e.target.value, 10)); };
+    selPreset.onchange = (e) => loadPreset(e.target.value);
 
-    render(0);
+    // View & Camera Controls
+    document.getElementById("btnViewHighway").onclick = (e) => {
+      e.target.classList.add("active");
+      document.getElementById("btnViewCity").classList.remove("active");
+      ev3d.setViewMode("highway");
+    };
+    document.getElementById("btnViewCity").onclick = (e) => {
+      e.target.classList.add("active");
+      document.getElementById("btnViewHighway").classList.remove("active");
+      ev3d.setViewMode("city");
+    };
+    document.querySelectorAll(".cam-btn").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll(".cam-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        ev3d.setCameraPreset(btn.dataset.cam);
+      };
+    });
+
+    // Audio toggle
+    document.getElementById("btnAudio").onclick = (e) => {
+      initAudio();
+      sfxOn = !sfxOn;
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      e.target.textContent = sfxOn ? "🔊 SFX" : "🔇 SFX";
+      e.target.classList.toggle("active", sfxOn);
+      if (!sfxOn && motorGain) motorGain.gain.value = 0;
+    };
+
+    // Traceback Drawer
+    document.getElementById("btnTrace").onclick = () => document.getElementById("traceDrawer").classList.toggle("open");
+    document.getElementById("btnCloseTrace").onclick = () => document.getElementById("traceDrawer").classList.remove("open");
+
+    // Live Interactive Viva Chaos Injector Buttons!
+    function ensureOverride() { if (!liveOverride) liveOverride = {}; }
+    document.getElementById("chObst").onclick = () => {
+      ensureOverride();
+      Object.assign(liveOverride, { obst: true, ped: false, lidar: 16, cam: 17, fused: 16.2, ttc: 1.62, state: "BRAKE", spd: 20, tgt: 0, pwm: 0, haz: true, mute: true });
+      flashBanner("⚠ LIVE INJECT: OBSTACLE AEB BRAKE (TTC 1.62s)", "#ef4444");
+      playBeep(240, 0.25, 0.08);
+      render(idx);
+    };
+    document.getElementById("chPed").onclick = () => {
+      ensureOverride();
+      Object.assign(liveOverride, { obst: true, ped: true, lidar: 11, cam: 11.2, fused: 11.04, ttc: 1.38, state: "BRAKE", spd: 12, tgt: 0, pwm: 0, haz: true, mute: true });
+      flashBanner("🚶 LIVE INJECT: PEDESTRIAN CROSSING AEB", "#f97316");
+      playBeep(320, 0.28, 0.08);
+      render(idx);
+    };
+    document.getElementById("chV2v").onclick = () => {
+      ensureOverride();
+      const b = data[idx];
+      Object.assign(liveOverride, { state: "SLOW", tgt: 20, spd: 22, v2va: b.v2va + 1, warn: "V2V_BRK" });
+      flashBanner("📡 LIVE INJECT: V2V BRAKE WARNING → 20 KM/H", "#f59e0b");
+      playBeep(520, 0.16, 0.06);
+      render(idx);
+    };
+    document.getElementById("chCyber").onclick = () => {
+      ensureOverride();
+      const b = data[idx];
+      const baseFld = liveOverride.fld !== undefined ? liveOverride.fld : b.fld;
+      Object.assign(liveOverride, { fld: baseFld + 3, unk: b.unk + 1, cs: b.cs + 1, warn: "CAN_UNK,FLOOD,BAD_CS" });
+      flashBanner("🛡 LIVE INJECT: CAN FLOOD ATTACK BLOCKED BY SHIELD", "#f43f5e");
+      playBeep(880, 0.12, 0.07);
+      const glow = document.getElementById("edgeGlow");
+      glow.classList.add("alert-cyber");
+      setTimeout(() => glow.classList.remove("alert-cyber"), 600);
+      render(idx);
+    };
+    document.getElementById("chRain").onclick = () => {
+      ensureOverride();
+      Object.assign(liveOverride, { wmode: 1, wint: 92, state: "SLOW", tgt: 50, spd: 48 });
+      flashBanner("🌧 LIVE INJECT: MONSOON RAIN (CAP 50 KM/H)", "#38bdf8");
+      render(idx);
+    };
+    document.getElementById("chFog").onclick = () => {
+      ensureOverride();
+      Object.assign(liveOverride, { wmode: 2, wint: 90, state: "SLOW", tgt: 50, spd: 44 });
+      flashBanner("🌫 LIVE INJECT: DENSE FOG (CAP 50 KM/H)", "#cbd5e1");
+      render(idx);
+    };
+    document.getElementById("chHot").onclick = () => {
+      ensureOverride();
+      Object.assign(liveOverride, { batt: 66, cool: 96, fan: true, dtc: true, state: "STOPPED", spd: 0, tgt: 0, pwm: 0, haz: true });
+      flashBanner("🔥 LIVE INJECT: BATTERY OVERHEAT 66°C — DTC P0A7E", "#ef4444");
+      playBeep(190, 0.35, 0.09);
+      render(idx);
+    };
+    document.getElementById("chTpms").onclick = () => {
+      ensureOverride();
+      Object.assign(liveOverride, { tpms: 21, tpmsLow: true, dtcC: true, state: "SLOW", tgt: 50, steer: 8 });
+      flashBanner("🛞 LIVE INJECT: RL FLAT TIRE 21 PSI — DTC C0750", "#f59e0b");
+      render(idx);
+    };
+    document.getElementById("chHill").onclick = () => {
+      ensureOverride();
+      Object.assign(liveOverride, { grade: -11.5, state: "CRUISE", spd: 62, tgt: 62 });
+      flashBanner("⚡ LIVE INJECT: DOWNHILL -11.5% REGEN RECOVERY", "#22c55e");
+      render(idx);
+    };
+    document.getElementById("chClear").onclick = () => {
+      liveOverride = null;
+      flashBanner("✓ CLEARED — RETURNING TO TELEMETRY PLAYBACK", "#22c55e");
+      render(idx);
+    };
+
+    // Start on default Extended 140s scenario
+    loadPreset(Object.keys(presets)[0]);
   </script>
 </body>
 </html>

@@ -35,6 +35,11 @@ void warnings_to_str(uint32_t w, char *buf, size_t n) {
         { WARN_CAN_RANGE,       "RANGE"    },
         { WARN_DIAG_SPOOF,      "DIAG_SPF" },
         { WARN_V2V_FLOOD,       "V2V_FLD"  },
+        { WARN_RAIN_MODE,       "RAIN"     },
+        { WARN_TPMS_LOW,        "TPMS_LO"  },
+        { WARN_PEDESTRIAN,      "PEDESTRN" },
+        { WARN_DROWSY,          "DROWSY"   },
+        { WARN_STEEP_GRADE,     "GRADE"    },
     };
     size_t len = 0;
     for (size_t i = 0; i < sizeof(map)/sizeof(map[0]); i++) {
@@ -69,7 +74,7 @@ void bb_dump_csv(const Vehicle *v, const char *reason) {
     for (int i = 0; i < v->bb_count; i++) {
         int idx = (start + i) % BLACKBOX_CAP;
         const BlackboxEntry *e = &v->bb[idx];
-        char wbuf[128];
+        char wbuf[256];
         warnings_to_str(e->warnings, wbuf, sizeof(wbuf));
         fprintf(fp, "%d,%.1f,%.1f,%.2f,%.2f,%.1f,%.1f,%s,\"%s\"\n",
                 e->tick, e->speed_kmh, e->pwm_duty, e->soc_pct,
@@ -91,7 +96,7 @@ static void print_bar(double pct, int width) {
 }
 
 void render_dashboard(const Vehicle *v, bool live_ansi) {
-    char wbuf[160];
+    char wbuf[256];
     warnings_to_str(v->warnings, wbuf, sizeof(wbuf));
 
     const char *media_str = (!v->music_playing) ? "OFF" : (v->music_muted ? "MUTED" : "PLAYING");
@@ -116,13 +121,30 @@ void render_dashboard(const Vehicle *v, bool live_ansi) {
         print_bar(v->soc_pct, 10);
         printf(" %5.2f%% (+%.2f%% regen)  Cool: %5.1fC (Fan:%-3s) BattT: %4.1fC   |\n",
                v->soc_pct, v->total_regen_pct, v->coolant_c, v->fan_on ? "ON" : "OFF", v->battery_c);
-        printf("| Sensors: Obstacle=%-8s  Fused=%5.1f m  TTC=%5.1f s                          |\n",
-               obst_str, v->fused_dist_m, v->ttc_s);
+        printf("| Sensors: Obstacle=%-8s  Fused=%5.1f m  TTC=%5.1f s  Ped=%-3s  Steer=%+5.1f deg  |\n",
+               obst_str, v->fused_dist_m, v->ttc_s, v->pedestrian_active ? "YES" : "NO", v->steer_deg);
+        printf("| Env/DMS: Wx=%-5s(%3u%%) Grade=%+5.1f%%  TPMS=[%u,%u,%u,%u]PSI  Drowsy=%-3s       |\n",
+               (v->weather_mode == 1U) ? "RAIN" : (v->weather_mode == 2U) ? "FOG" : "CLEAR",
+               (unsigned)v->weather_intensity, v->grade_pct,
+               (unsigned)v->tpms_psi[0], (unsigned)v->tpms_psi[1],
+               (unsigned)v->tpms_psi[2], (unsigned)v->tpms_psi[3],
+               v->driver_drowsy ? "YES" : "NO");
         printf("| IDS Sec: Valid=%-3u | Blk: UNK=%u LEN=%u FLD=%u CS=%u RPL=%u RNG=%u DIAG=%u | V2V_FLD=%u |\n",
                v->rx_valid_frames, v->blocked_unknown, v->blocked_bad_len, v->blocked_flood,
                v->blocked_bad_csum, v->blocked_replay, v->blocked_range, v->blocked_diag_spoof,
                v->v2v_flood_dropped);
+        char dtc_buf[24] = "NONE";
+        if (v->dtc_head) {
+            size_t dl = 0;
+            dtc_buf[0] = '\0';
+            for (const DtcNode *dc = v->dtc_head; dc; dc = dc->next) {
+                dl += (size_t)snprintf(dtc_buf + dl, (dl < sizeof(dtc_buf)) ? sizeof(dtc_buf) - dl : 0,
+                                       "%s%s", (dl > 0) ? "," : "", dc->code);
+            }
+        }
         printf("| Alerts : %-74s |\n", wbuf);
+        printf("| OBD-II : PID 0x0D=%5.1f km/h  0x05=%5.1f C  0x5B=%5.2f%%  DTC=%-22s |\n",
+               v->speed_kmh, v->coolant_c, v->soc_pct, dtc_buf);
         printf("+-------------------------------------------------------------------------------------+\n");
     } else {
         printf("[DASH t=%02d] Speed=%.1f km/h | PWM=%.1f%% | SoC=%.2f%% | State=%s | Media=%s | Warn=%s\n",
@@ -166,6 +188,15 @@ typedef struct {
     uint32_t     v2v_packets_accepted;
     uint32_t     v2v_packets_dropped;
     uint32_t     v2v_flood_dropped;
+    uint8_t      weather_mode;
+    uint8_t      weather_intensity;
+    uint8_t      tpms_min_psi;
+    bool         tpms_low;
+    double       grade_pct;
+    bool         pedestrian_active;
+    bool         driver_drowsy;
+    double       steer_deg;
+    bool         has_c0750;
 } TelemetrySnapshot;
 
 static TelemetrySnapshot g_telem[TOTAL_TICKS + 1];
@@ -213,6 +244,19 @@ void telemetry_record(const Vehicle *v) {
     s->v2v_packets_accepted = v->v2v_packets_accepted;
     s->v2v_packets_dropped = v->v2v_packets_dropped;
     s->v2v_flood_dropped = v->v2v_flood_dropped;
+    s->weather_mode = v->weather_mode;
+    s->weather_intensity = v->weather_intensity;
+    uint8_t min_psi = v->tpms_psi[0];
+    for (int i = 1; i < 4; i++) {
+        if (v->tpms_psi[i] < min_psi) min_psi = v->tpms_psi[i];
+    }
+    s->tpms_min_psi = min_psi;
+    s->tpms_low = v->tpms_low;
+    s->grade_pct = v->grade_pct;
+    s->pedestrian_active = v->pedestrian_active;
+    s->driver_drowsy = v->driver_drowsy;
+    s->steer_deg = v->steer_deg;
+    s->has_c0750 = diag_has_dtc(v, "C0750");
 }
 
 void telemetry_write_js(const char *path) {
@@ -221,14 +265,15 @@ void telemetry_write_js(const char *path) {
     fprintf(fp, "window.SMARTEV_DATA = [\n");
     for (int i = 0; i < g_telem_count; i++) {
         const TelemetrySnapshot *s = &g_telem[i];
-        char wbuf[160];
+        char wbuf[256];
         warnings_to_str(s->warnings, wbuf, sizeof(wbuf));
         fprintf(fp,
             "  {t:%d,state:\"%s\",spd:%.1f,tgt:%.1f,pwm:%.1f,soc:%.2f,regen:%.3f,"
             "cool:%.1f,batt:%.1f,fan:%s,haz:%s,mus:%s,mute:%s,obst:%s,"
             "lidar:%.1f,cam:%.1f,fused:%.2f,ttc:%.2f,r:%d,c:%d,repl:%d,closed47:%s,dtc:%s,"
             "warn:\"%s\",valid:%u,unk:%u,len:%u,fld:%u,cs:%u,rpl:%u,rng:%u,diag:%u,"
-            "v2va:%u,v2vd:%u,v2vf:%u}%s\n",
+            "v2va:%u,v2vd:%u,v2vf:%u,wmode:%u,wint:%u,tpms:%u,tpmsLow:%s,grade:%.1f,"
+            "ped:%s,drowsy:%s,steer:%.1f,dtcC:%s}%s\n",
             s->tick, state_to_str(s->state), s->speed_kmh, s->target_kmh, s->pwm_duty,
             s->soc_pct, s->total_regen_pct, s->coolant_c, s->battery_c,
             s->fan_on ? "true" : "false", s->hazard_lights ? "true" : "false",
@@ -241,6 +286,11 @@ void telemetry_write_js(const char *path) {
             s->blocked_flood, s->blocked_bad_csum, s->blocked_replay,
             s->blocked_range, s->blocked_diag_spoof,
             s->v2v_packets_accepted, s->v2v_packets_dropped, s->v2v_flood_dropped,
+            (unsigned)s->weather_mode, (unsigned)s->weather_intensity,
+            (unsigned)s->tpms_min_psi, s->tpms_low ? "true" : "false",
+            s->grade_pct, s->pedestrian_active ? "true" : "false",
+            s->driver_drowsy ? "true" : "false", s->steer_deg,
+            s->has_c0750 ? "true" : "false",
             (i + 1 < g_telem_count) ? "," : "");
     }
     fprintf(fp, "];\n");

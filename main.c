@@ -162,6 +162,41 @@ static void run_sensor_child(int write_fd, const ScenarioEvent *events, int n_ev
                     send_v2v_udp("BRAKE");
                 }
                 sent_v2v = true;
+            } else if (strcmp(e->type, "WEATHER") == 0) {
+                uint8_t d[2] = {(uint8_t)e->val1, (uint8_t)e->val2};
+                can_send_frame(write_fd, CAN_ID_WEATHER, 2, d, false);
+            } else if (strcmp(e->type, "TPMS") == 0) {
+                uint8_t d[2] = {(uint8_t)e->val1, (uint8_t)e->val2};
+                can_send_frame(write_fd, CAN_ID_TPMS, 2, d, false);
+            } else if (strcmp(e->type, "GRADE") == 0) {
+                int16_t gx10 = (int16_t)(e->val1 * 10.0);
+                uint8_t d[2] = {(uint8_t)((gx10 >> 8) & 0xFF), (uint8_t)(gx10 & 0xFF)};
+                can_send_frame(write_fd, CAN_ID_GRADE, 2, d, false);
+            } else if (strcmp(e->type, "DROWSY") == 0) {
+                uint8_t d[1] = {(uint8_t)e->val1};
+                can_send_frame(write_fd, CAN_ID_DRIVER_MON, 1, d, false);
+            } else if (strcmp(e->type, "PEDESTRIAN") == 0) {
+                uint16_t ldm = (uint16_t)(e->val1 * 10.0);
+                uint16_t cdm = (uint16_t)(e->val2 * 10.0);
+                uint8_t d[4] = {(uint8_t)(ldm >> 8), (uint8_t)(ldm & 0xFFU),
+                                (uint8_t)(cdm >> 8), (uint8_t)(cdm & 0xFFU)};
+                can_send_frame(write_fd, CAN_ID_PEDESTRIAN, 4, d, false);
+            } else if (strcmp(e->type, "PED_CLEAR") == 0) {
+                uint8_t d[4] = {0xFF, 0xFF, 0x00, 0x00};
+                can_send_frame(write_fd, CAN_ID_PEDESTRIAN, 4, d, false);
+            } else if (strcmp(e->type, "SENSOR_MISMATCH") == 0) {
+                uint16_t ldm = (uint16_t)(e->val1 * 10.0);
+                uint16_t cdm = 100U; /* 10.0 m/s closing */
+                uint8_t dl[4] = {(uint8_t)(ldm >> 8), (uint8_t)(ldm & 0xFFU),
+                                 (uint8_t)(cdm >> 8), (uint8_t)(cdm & 0xFFU)};
+                can_send_frame(write_fd, CAN_ID_LIDAR, 4, dl, false);
+                uint16_t cam_dm = (uint16_t)(e->val2 * 10.0);
+                uint8_t dc[2] = {(uint8_t)(cam_dm >> 8), (uint8_t)(cam_dm & 0xFFU)};
+                can_send_frame(write_fd, CAN_ID_CAMERA, 2, dc, false);
+            } else if (strcmp(e->type, "STEER") == 0 || strcmp(e->type, "ATK_STEER_SPOOF") == 0) {
+                int16_t sx10 = (int16_t)(e->val1 * 10.0);
+                uint8_t d[2] = {(uint8_t)((sx10 >> 8) & 0xFF), (uint8_t)(sx10 & 0xFF)};
+                can_send_frame(write_fd, CAN_ID_STEER_CMD, 2, d, false);
             }
         }
         if (sent_v2v) {
@@ -184,12 +219,15 @@ static void task_control(Vehicle *v) {
     control_update_pid_and_speed(v);
     control_update_battery(v);
     bb_record(v);
-    telemetry_record(v);
 }
 
 static void task_nav(Vehicle *v) {
     nav_step(v);
     nav_log_gps(v);
+}
+
+static void task_telemetry(Vehicle *v) {
+    telemetry_record(v);
 }
 
 static bool g_live_ansi = false;
@@ -200,6 +238,7 @@ static void task_dashboard(Vehicle *v) {
 static const SchedTask SCHEDULER[] = {
     { "control",   1, task_control   },
     { "nav",       5, task_nav       },
+    { "telemetry", 1, task_telemetry },
     { "dashboard", 5, task_dashboard },
 };
 

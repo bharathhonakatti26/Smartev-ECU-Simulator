@@ -1,9 +1,20 @@
 # Build artifacts
 *.o
 *.exe
+*.out
 smartev
 
-# Runtime backups & unrelated large simulation outputs
+# Runtime backups & temporary pipeline files
 logs/
 Results/
+.tmp_presets/
 low_batt.log
+classic.log
+*.tmp
+*.bak
+
+# Editor / OS metadata
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

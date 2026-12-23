@@ -1,11 +1,12 @@
-# SmartEV Challenge 70-Second Drive Scenario
+# SmartEV Challenge Extended Drive Scenario (130 s)
 # Format: tick,type,val1,val2,text
+# === CORE PES UNIVERSITY MISSIONS 1-7 (0-65 s, 100% preserved) ===
 # Mission 1: Wake the car (0 s)
 0,SPEED_REQ,40,0,
 0,MEDIA,1,0,
 # Mission 2: Hit the highway (10 s)
 10,SPEED_REQ,90,0,
-# Mission 7: Under attack (15-17 s)
+# Mission 7: Under attack (15-19 s)
 15,ATK_UNKNOWN,0,0,
 15,ATK_BAD_LEN,0,0,
 16,ATK_FLOOD,8,0,
@@ -18,7 +19,7 @@
 30,OBSTACLE_CLEAR,0,0,
 # Mission 4: Road closed (25 s)
 25,ROAD_CLOSE,4,7,
-# Mission 5: V2V warning from ahead (35 s)
+# Mission 5: V2V warning from ahead (35-37 s)
 35,V2V,0,0,BRAKE
 36,V2V,0,0,HELLO_NOISE
 37,ATK_V2V_FLOOD,6,0,
@@ -34,3 +35,40 @@
 65,BATT_TEMP,40,0,
 65,OBD_CLEAR,0,0,
 65,SPEED_REQ,40,0,
+# === EXTENDED SCENARIOS: MISSIONS 8-13 (72-128 s) ===
+# Mission 8: Monsoon rain & 3-sigma sensor disagreement (72-80 s)
+72,SPEED_REQ,80,0,
+72,WEATHER,1,85,
+74,SENSOR_MISMATCH,15.5,24.0,
+78,OBSTACLE_CLEAR,0,0,
+80,WEATHER,0,0,
+# Mission 9: Steep hill climb & downhill regen descent (83-91 s)
+83,GRADE,9.5,0,
+85,COOLANT,92,0,
+87,GRADE,-11.0,0,
+90,COOLANT,79,0,
+91,GRADE,0.0,0,
+# Mission 10: Tire pressure loss / TPMS fault (94-99 s)
+94,TPMS,2,23,
+95,STEER,12.0,0,
+98,TPMS,2,34,
+99,STEER,0.0,0,
+99,OBD_CLEAR,0,0,
+# Mission 11: Sudden pedestrian crosswalk + steer-by-wire spoof (102-109 s)
+102,PEDESTRIAN,12.0,8.0,
+104,ATK_STEER_SPOOF,78.0,0,
+108,PED_CLEAR,0,0,
+# Mission 12: Dense fog + cyber storm (111-117 s)
+111,WEATHER,2,90,
+112,ATK_UNKNOWN,0,0,
+113,ATK_FLOOD,7,0,
+114,ATK_BAD_CSUM,0,0,
+115,V2V,0,0,BRAKE
+117,WEATHER,0,0,
+# Mission 13: Driver drowsiness alert + arrival auto-park (120-138 s)
+120,DROWSY,1,0,
+124,DROWSY,0,0,
+136,SPEED_REQ,0,0,
+136,OBD_READ,13,0,
+136,OBD_READ,91,0,
+136,OBD_READ,1,0,

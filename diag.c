@@ -30,6 +30,9 @@ bool diag_clear_dtcs(Vehicle *v) {
     }
     diag_free_dtcs(v);
     v->warnings &= ~WARN_BATTERY_HOT;
+    if (!v->tpms_low) {
+        v->warnings &= ~WARN_TPMS_LOW;
+    }
     return true;
 }
 

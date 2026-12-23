@@ -27,6 +27,15 @@ void control_init(Vehicle *v, double initial_soc) {
     v->coolant_c = 70.0;
     v->battery_c = 35.0;
 
+    v->weather_mode = 0U;
+    v->weather_intensity = 0U;
+    for (int i = 0; i < 4; i++) v->tpms_psi[i] = 34U;
+    v->tpms_low = false;
+    v->grade_pct = 0.0;
+    v->pedestrian_active = false;
+    v->driver_drowsy = false;
+    v->steer_deg = 0.0;
+
     nav_init(v);
 }
 
@@ -78,10 +87,11 @@ void control_update_state_machine(Vehicle *v) {
 
     /* Priority order:
        1. Battery fault (>60 C or active P0A7E)
-       2. Obstacle (TTC < 2.0 s)
+       2. Obstacle / Pedestrian (TTC < 2.0 s)
        3. V2V warning (BRAKE packet active)
        4. Low battery (<20% SoC -> cap 30 km/h)
-       5. Driver request
+       5. Extended safety derates (Drowsy 30, TPMS 50, Rain/Fog 50)
+       6. Driver request
     */
     if (v->battery_c > 60.0 || diag_has_dtc(v, "P0A7E")) {
         v->state = STATE_STOPPED;
@@ -107,7 +117,15 @@ void control_update_state_machine(Vehicle *v) {
             v->target_kmh = (v->driver_req_kmh > 30.0) ? 30.0 : v->driver_req_kmh;
         } else {
             v->warnings &= ~WARN_LOW_BATTERY;
-            if (v->driver_req_kmh > 0.0) {
+            if (v->driver_drowsy) {
+                v->state = STATE_SLOW;
+                v->target_kmh = (v->driver_req_kmh > 30.0) ? 30.0 : v->driver_req_kmh;
+                v->hazard_lights = true;
+                v->warnings |= WARN_HAZARD_MODE;
+            } else if (v->tpms_low || v->weather_mode != 0U) {
+                v->state = STATE_SLOW;
+                v->target_kmh = (v->driver_req_kmh > 50.0) ? 50.0 : v->driver_req_kmh;
+            } else if (v->driver_req_kmh > 0.0) {
                 v->state = STATE_CRUISE;
                 v->target_kmh = v->driver_req_kmh;
             } else {
@@ -184,10 +202,21 @@ void control_update_pid_and_speed(Vehicle *v) {
 void control_update_battery(Vehicle *v) {
     /* Coulomb counting: 50 Ah capacity, 100 A while driving, each tick = 10 s */
     if (v->speed_kmh > 0.1 && (v->state == STATE_CRUISE || v->state == STATE_SLOW)) {
-        double ah_used = v->draw_amps * (10.0 / 3600.0);
+        double eff_amps = v->draw_amps;
+        if (v->grade_pct > 2.0) {
+            eff_amps *= (1.0 + v->grade_pct * 0.08);
+        } else if (v->grade_pct < -2.0) {
+            /* Downhill grade regen recovery */
+            double grade_regen = fabs(v->grade_pct) * 0.03;
+            v->soc_pct += grade_regen;
+            v->total_regen_pct += grade_regen;
+            eff_amps *= 0.25;
+        }
+        double ah_used = eff_amps * (10.0 / 3600.0);
         double pct_used = (ah_used / v->capacity_ah) * 100.0;
         v->soc_pct -= pct_used;
         if (v->soc_pct < 0.0) v->soc_pct = 0.0;
+        if (v->soc_pct > 100.0) v->soc_pct = 100.0;
     }
     if (v->soc_pct < 20.0) {
         v->warnings |= WARN_LOW_BATTERY;

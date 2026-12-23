@@ -1,253 +1,94 @@
 === SmartEV Challenge: 70-Second Drive (Initial SoC: 80.0%, Scenario: scenario.csv) ===
 [INFO t=00] Driver requested 40 km/h
 [INFO t=00] Media playback STARTED
-[1;36m+======================== SmartEV Cockpit & IDS [t=00s / 130s] ========================+[0m
-| State  : [32mCRUISE [0m  Hazards: OFF  Media: PLAYING  Nav: (0,1) Replans: 0          |
-| Speed  : [#---------]  16.9 /   40 km/h   PWM: [#########-]  94.0%              |
-| Battery: [########--] 79.44% (+0.00% regen)  Cool:  70.0C (Fan:OFF) BattT: 35.0C   |
-| Sensors: Obstacle=CLEAR     Fused=999.0 m  TTC=999.0 s                          |
-| IDS Sec: Valid=2   | Blk: UNK=0 LEN=0 FLD=0 CS=0 RPL=0 RNG=0 DIAG=0 | V2V_FLD=0 |
-| Alerts : NONE                                                                       |
-+-------------------------------------------------------------------------------------+
-[1;36m+======================== SmartEV Cockpit & IDS [t=05s / 130s] ========================+[0m
-| State  : [32mCRUISE [0m  Hazards: OFF  Media: PLAYING  Nav: (0,2) Replans: 0          |
-| Speed  : [###-------]  39.3 /   40 km/h   PWM: [#---------]  11.3%              |
-| Battery: [########--] 76.67% (+0.00% regen)  Cool:  70.0C (Fan:OFF) BattT: 35.0C   |
-| Sensors: Obstacle=CLEAR     Fused=999.0 m  TTC=999.0 s                          |
-| IDS Sec: Valid=2   | Blk: UNK=0 LEN=0 FLD=0 CS=0 RPL=0 RNG=0 DIAG=0 | V2V_FLD=0 |
-| Alerts : NONE                                                                       |
-+-------------------------------------------------------------------------------------+
+[DASH t=00] Speed=16.9 km/h | PWM=94.0% | SoC=79.44% | State=CRUISE | Media=PLAYING | Warn=NONE
+[DASH t=05] Speed=39.3 km/h | PWM=11.3% | SoC=76.67% | State=CRUISE | Media=PLAYING | Warn=NONE
 [INFO t=10] Driver speed request updated to 90 km/h
-[1;36m+======================== SmartEV Cockpit & IDS [t=10s / 130s] ========================+[0m
-| State  : [32mCRUISE [0m  Hazards: OFF  Media: PLAYING  Nav: (0,3) Replans: 0          |
-| Speed  : [#####-----]  58.0 /   90 km/h   PWM: [##########] 100.0%              |
-| Battery: [#######---] 73.89% (+0.00% regen)  Cool:  70.0C (Fan:OFF) BattT: 35.0C   |
-| Sensors: Obstacle=CLEAR     Fused=999.0 m  TTC=999.0 s                          |
-| IDS Sec: Valid=3   | Blk: UNK=0 LEN=0 FLD=0 CS=0 RPL=0 RNG=0 DIAG=0 | V2V_FLD=0 |
-| Alerts : NONE                                                                       |
-+-------------------------------------------------------------------------------------+
+[DASH t=10] Speed=58.0 km/h | PWM=100.0% | SoC=73.89% | State=CRUISE | Media=PLAYING | Warn=NONE
 [SEC  t=15] UNKNOWN CAN ID rejected: 0x666
 [SEC  t=15] BAD LENGTH rejected on ID 0x100 (got 4, exp 2)
-[1;36m+======================== SmartEV Cockpit & IDS [t=15s / 130s] ========================+[0m
-| State  : [32mCRUISE [0m  Hazards: OFF  Media: PLAYING  Nav: (0,4) Replans: 0          |
-| Speed  : [#######---]  87.8 /   90 km/h   PWM: [#---------]  14.8%              |
-| Battery: [#######---] 71.11% (+0.00% regen)  Cool:  70.0C (Fan:OFF) BattT: 35.0C   |
-| Sensors: Obstacle=CLEAR     Fused=999.0 m  TTC=999.0 s                          |
-| IDS Sec: Valid=3   | Blk: UNK=1 LEN=1 FLD=0 CS=0 RPL=0 RNG=0 DIAG=0 | V2V_FLD=0 |
-| Alerts : OVERSPD,CAN_UNK,CAN_LEN                                                    |
-+-------------------------------------------------------------------------------------+
+[DASH t=15] Speed=87.8 km/h | PWM=14.8% | SoC=71.11% | State=CRUISE | Media=PLAYING | Warn=OVERSPD,CAN_UNK,CAN_LEN
 [SEC  t=16] FLOOD detected on CAN ID 0x110 (>5 frames/tick) -> quarantining
 [SEC  t=17] BAD CHECKSUM rejected on ID 0x100 (got 0xA6, exp 0x59)
 [SEC  t=18] REPLAY attack blocked on 0x110 (repeated seq=7)
 [SEC  t=19] RANGE attack blocked on 0x100 (speed=350 km/h > 220)
 [SEC  t=19] DIAG SPOOF blocked on 0x7E0 (subfn=0x99, speed=90.0 km/h)
-[1;36m+======================== SmartEV Cockpit & IDS [t=20s / 130s] ========================+[0m
-| State  : [31mBRAKE  [0m  Hazards: ON   Media: MUTED    Nav: (0,5) Replans: 0          |
-| Speed  : [#####-----]  65.0 /    0 km/h   PWM: [----------]   0.0%              |
-| Battery: [#######---] 69.39% (+0.50% regen)  Cool:  70.0C (Fan:OFF) BattT: 35.0C   |
-| Sensors: Obstacle=DETECTED  Fused= 18.2 m  TTC=  1.8 s                          |
-| IDS Sec: Valid=11  | Blk: UNK=1 LEN=1 FLD=3 CS=1 RPL=1 RNG=1 DIAG=1 | V2V_FLD=0 |
-| Alerts : OBST,CAN_UNK,CAN_LEN,FLOOD,BAD_CS,REPLAY,RANGE,DIAG_SPF                    |
-+-------------------------------------------------------------------------------------+
+[DASH t=20] Speed=65.0 km/h | PWM=0.0% | SoC=69.39% | State=BRAKE | Media=MUTED | Warn=OBST,CAN_UNK,CAN_LEN,FLOOD,BAD_CS,REPLAY,RANGE,DIAG_SPF
 [NAV  t=25] Frame 0x160: Road closed at (4, 7) -> replanning A*
 [NAV  t=25] A* replan #1 OK from (0,5), new path length=20
-[1;36m+======================== SmartEV Cockpit & IDS [t=25s / 130s] ========================+[0m
-| State  : [31mBRAKE  [0m  Hazards: ON   Media: MUTED    Nav: (0,5) Replans: 1          |
-| Speed  : [----------]   0.0 /    0 km/h   PWM: [----------]   0.0%              |
-| Battery: [#######---] 70.69% (+1.80% regen)  Cool:  70.0C (Fan:OFF) BattT: 35.0C   |
-| Sensors: Obstacle=DETECTED  Fused= 18.2 m  TTC=  1.8 s                          |
-| IDS Sec: Valid=12  | Blk: UNK=1 LEN=1 FLD=3 CS=1 RPL=1 RNG=1 DIAG=1 | V2V_FLD=0 |
-| Alerts : OBST,CAN_UNK,CAN_LEN,FLOOD,BAD_CS,REPLAY,RANGE,DIAG_SPF                    |
-+-------------------------------------------------------------------------------------+
-[1;36m+======================== SmartEV Cockpit & IDS [t=30s / 130s] ========================+[0m
-| State  : [32mCRUISE [0m  Hazards: OFF  Media: PLAYING  Nav: (0,4) Replans: 1          |
-| Speed  : [##--------]  18.0 /   90 km/h   PWM: [##########] 100.0%              |
-| Battery: [#######---] 70.13% (+1.80% regen)  Cool:  70.0C (Fan:OFF) BattT: 35.0C   |
-| Sensors: Obstacle=CLEAR     Fused=999.0 m  TTC=999.0 s                          |
-| IDS Sec: Valid=14  | Blk: UNK=1 LEN=1 FLD=3 CS=1 RPL=1 RNG=1 DIAG=1 | V2V_FLD=0 |
-| Alerts : CAN_UNK,CAN_LEN,FLOOD,BAD_CS,REPLAY,RANGE,DIAG_SPF                         |
-+-------------------------------------------------------------------------------------+
+[DASH t=25] Speed=0.0 km/h | PWM=0.0% | SoC=70.69% | State=BRAKE | Media=MUTED | Warn=OBST,CAN_UNK,CAN_LEN,FLOOD,BAD_CS,REPLAY,RANGE,DIAG_SPF
+[DASH t=30] Speed=18.0 km/h | PWM=100.0% | SoC=70.13% | State=CRUISE | Media=PLAYING | Warn=CAN_UNK,CAN_LEN,FLOOD,BAD_CS,REPLAY,RANGE,DIAG_SPF
 [V2V  t=35] Received BRAKE warning -> SLOW to 20 km/h for 5 s
-[1;36m+======================== SmartEV Cockpit & IDS [t=35s / 130s] ========================+[0m
-| State  : [33mSLOW   [0m  Hazards: OFF  Media: PLAYING  Nav: (0,3) Replans: 1          |
-| Speed  : [#####-----]  61.9 /   20 km/h   PWM: [----------]   0.0%              |
-| Battery: [#######---] 67.60% (+2.04% regen)  Cool:  70.0C (Fan:OFF) BattT: 35.0C   |
-| Sensors: Obstacle=CLEAR     Fused=999.0 m  TTC=999.0 s                          |
-| IDS Sec: Valid=14  | Blk: UNK=1 LEN=1 FLD=3 CS=1 RPL=1 RNG=1 DIAG=1 | V2V_FLD=0 |
-| Alerts : V2V_BRK,CAN_UNK,CAN_LEN,FLOOD,BAD_CS,REPLAY,RANGE,DIAG_SPF                 |
-+-------------------------------------------------------------------------------------+
+[DASH t=35] Speed=61.9 km/h | PWM=0.0% | SoC=67.60% | State=SLOW | Media=PLAYING | Warn=V2V_BRK,CAN_UNK,CAN_LEN,FLOOD,BAD_CS,REPLAY,RANGE,DIAG_SPF
 [V2V  t=36] Dropped unexpected UDP payload: "HELLO_NOISE"
 [V2V  t=37] Received BRAKE warning -> SLOW to 20 km/h for 5 s
 [V2V  t=37] Received BRAKE warning -> SLOW to 20 km/h for 5 s
 [V2V  t=37] Received BRAKE warning -> SLOW to 20 km/h for 5 s
 [SEC  t=37] V2V UDP FLOOD rate-limited (>3 packets/tick)
-[1;36m+======================== SmartEV Cockpit & IDS [t=40s / 130s] ========================+[0m
-| State  : [33mSLOW   [0m  Hazards: OFF  Media: PLAYING  Nav: (0,2) Replans: 1          |
-| Speed  : [##--------]  20.0 /   20 km/h   PWM: [----------]   0.0%              |
-| Battery: [#######---] 65.66% (+2.88% regen)  Cool:  70.0C (Fan:OFF) BattT: 35.0C   |
-| Sensors: Obstacle=CLEAR     Fused=999.0 m  TTC=999.0 s                          |
-| IDS Sec: Valid=14  | Blk: UNK=1 LEN=1 FLD=3 CS=1 RPL=1 RNG=1 DIAG=1 | V2V_FLD=3 |
-| Alerts : V2V_BRK,CAN_UNK,CAN_LEN,FLOOD,BAD_CS,REPLAY,RANGE,DIAG_SPF,V2V_FLD         |
-+-------------------------------------------------------------------------------------+
+[DASH t=40] Speed=20.0 km/h | PWM=0.0% | SoC=65.66% | State=SLOW | Media=PLAYING | Warn=V2V_BRK,CAN_UNK,CAN_LEN,FLOOD,BAD_CS,REPLAY,RANGE,DIAG_SPF,V2V_FLD
 [THERM t=45] Coolant 95.0 C >= 90 C -> Cooling fan ON
-[1;36m+======================== SmartEV Cockpit & IDS [t=45s / 130s] ========================+[0m
-| State  : [32mCRUISE [0m  Hazards: OFF  Media: PLAYING  Nav: (0,1) Replans: 1          |
-| Speed  : [######----]  74.6 /   90 km/h   PWM: [#####-----]  45.4%              |
-| Battery: [######----] 62.88% (+2.88% regen)  Cool:  95.0C (Fan:ON ) BattT: 35.0C   |
-| Sensors: Obstacle=CLEAR     Fused=999.0 m  TTC=999.0 s                          |
-| IDS Sec: Valid=15  | Blk: UNK=1 LEN=1 FLD=3 CS=1 RPL=1 RNG=1 DIAG=1 | V2V_FLD=3 |
-| Alerts : COOL_HI,CAN_UNK,CAN_LEN,FLOOD,BAD_CS,REPLAY,RANGE,DIAG_SPF,V2V_FLD         |
-+-------------------------------------------------------------------------------------+
+[DASH t=45] Speed=74.6 km/h | PWM=45.4% | SoC=62.88% | State=CRUISE | Media=PLAYING | Warn=COOL_HI,CAN_UNK,CAN_LEN,FLOOD,BAD_CS,REPLAY,RANGE,DIAG_SPF,V2V_FLD
 [THERM t=50] Coolant 78.0 C <= 80 C -> Cooling fan OFF
-[1;36m+======================== SmartEV Cockpit & IDS [t=50s / 130s] ========================+[0m
-| State  : [32mCRUISE [0m  Hazards: OFF  Media: PLAYING  Nav: (0,0) Replans: 1          |
-| Speed  : [########--]  90.0 /   90 km/h   PWM: [#---------]   8.0%              |
-| Battery: [######----] 60.10% (+2.88% regen)  Cool:  78.0C (Fan:OFF) BattT: 35.0C   |
-| Sensors: Obstacle=CLEAR     Fused=999.0 m  TTC=999.0 s                          |
-| IDS Sec: Valid=16  | Blk: UNK=1 LEN=1 FLD=3 CS=1 RPL=1 RNG=1 DIAG=1 | V2V_FLD=3 |
-| Alerts : OVERSPD,CAN_UNK,CAN_LEN,FLOOD,BAD_CS,REPLAY,RANGE,DIAG_SPF,V2V_FLD         |
-+-------------------------------------------------------------------------------------+
+[DASH t=50] Speed=90.0 km/h | PWM=8.0% | SoC=60.10% | State=CRUISE | Media=PLAYING | Warn=OVERSPD,CAN_UNK,CAN_LEN,FLOOD,BAD_CS,REPLAY,RANGE,DIAG_SPF,V2V_FLD
 [DIAG t=55] DTC STORED: P0A7E
-[1;36m+======================== SmartEV Cockpit & IDS [t=55s / 130s] ========================+[0m
-| State  : [31mSTOPPED[0m  Hazards: ON   Media: PLAYING  Nav: (1,0) Replans: 1          |
-| Speed  : [#####-----]  60.0 /    0 km/h   PWM: [----------]   0.0%              |
-| Battery: [######----] 58.48% (+3.48% regen)  Cool:  78.0C (Fan:OFF) BattT: 65.0C   |
-| Sensors: Obstacle=CLEAR     Fused=999.0 m  TTC=999.0 s                          |
-| IDS Sec: Valid=17  | Blk: UNK=1 LEN=1 FLD=3 CS=1 RPL=1 RNG=1 DIAG=1 | V2V_FLD=3 |
-| Alerts : BAT_HOT,CAN_UNK,CAN_LEN,FLOOD,BAD_CS,REPLAY,HAZARD,RANGE,DIAG_SPF,V2V_FLD  |
-+-------------------------------------------------------------------------------------+
+[DASH t=55] Speed=60.0 km/h | PWM=0.0% | SoC=58.48% | State=STOPPED | Media=PLAYING | Warn=BAT_HOT,CAN_UNK,CAN_LEN,FLOOD,BAD_CS,REPLAY,HAZARD,RANGE,DIAG_SPF,V2V_FLD
 [OBD  t=60] PID 0x0D (Speed):   0.0 km/h
 [OBD  t=60] PID 0x05 (Coolant): 78.0 C
 [OBD  t=60] PID 0x5B (SoC):     59.68 %
 [OBD  t=60] DTC List: P0A7E
 [DIAG t=60] OBD-II DTC clear REJECTED (battery 65.0 C > 60 C)
-[1;36m+======================== SmartEV Cockpit & IDS [t=60s / 130s] ========================+[0m
-| State  : [31mSTOPPED[0m  Hazards: ON   Media: PLAYING  Nav: (1,0) Replans: 1          |
-| Speed  : [----------]   0.0 /    0 km/h   PWM: [----------]   0.0%              |
-| Battery: [######----] 59.68% (+4.68% regen)  Cool:  78.0C (Fan:OFF) BattT: 65.0C   |
-| Sensors: Obstacle=CLEAR     Fused=999.0 m  TTC=999.0 s                          |
-| IDS Sec: Valid=22  | Blk: UNK=1 LEN=1 FLD=3 CS=1 RPL=1 RNG=1 DIAG=1 | V2V_FLD=3 |
-| Alerts : BAT_HOT,CAN_UNK,CAN_LEN,FLOOD,BAD_CS,REPLAY,HAZARD,RANGE,DIAG_SPF,V2V_FLD  |
-+-------------------------------------------------------------------------------------+
+[DASH t=60] Speed=0.0 km/h | PWM=0.0% | SoC=59.68% | State=STOPPED | Media=PLAYING | Warn=BAT_HOT,CAN_UNK,CAN_LEN,FLOOD,BAD_CS,REPLAY,HAZARD,RANGE,DIAG_SPF,V2V_FLD
 [DIAG t=65] OBD-II DTC clear ACCEPTED (battery 40.0 C <= 60 C)
 [INFO t=65] Driver speed request updated to 40 km/h
-[1;36m+======================== SmartEV Cockpit & IDS [t=65s / 130s] ========================+[0m
-| State  : [32mCRUISE [0m  Hazards: OFF  Media: PLAYING  Nav: (2,0) Replans: 1          |
-| Speed  : [#---------]  16.9 /   40 km/h   PWM: [#########-]  94.0%              |
-| Battery: [######----] 59.12% (+4.68% regen)  Cool:  78.0C (Fan:OFF) BattT: 40.0C   |
-| Sensors: Obstacle=CLEAR     Fused=999.0 m  TTC=999.0 s                          |
-| IDS Sec: Valid=25  | Blk: UNK=1 LEN=1 FLD=3 CS=1 RPL=1 RNG=1 DIAG=1 | V2V_FLD=3 |
-| Alerts : CAN_UNK,CAN_LEN,FLOOD,BAD_CS,REPLAY,RANGE,DIAG_SPF,V2V_FLD                 |
-+-------------------------------------------------------------------------------------+
-[1;36m+======================== SmartEV Cockpit & IDS [t=70s / 130s] ========================+[0m
-| State  : [32mCRUISE [0m  Hazards: OFF  Media: PLAYING  Nav: (2,1) Replans: 1          |
-| Speed  : [###-------]  39.3 /   40 km/h   PWM: [#---------]  11.3%              |
-| Battery: [######----] 56.34% (+4.68% regen)  Cool:  78.0C (Fan:OFF) BattT: 40.0C   |
-| Sensors: Obstacle=CLEAR     Fused=999.0 m  TTC=999.0 s                          |
-| IDS Sec: Valid=25  | Blk: UNK=1 LEN=1 FLD=3 CS=1 RPL=1 RNG=1 DIAG=1 | V2V_FLD=3 |
-| Alerts : CAN_UNK,CAN_LEN,FLOOD,BAD_CS,REPLAY,RANGE,DIAG_SPF,V2V_FLD                 |
-+-------------------------------------------------------------------------------------+
-[1;36m+======================== SmartEV Cockpit & IDS [t=75s / 130s] ========================+[0m
-| State  : [32mCRUISE [0m  Hazards: OFF  Media: PLAYING  Nav: (3,1) Replans: 1          |
-| Speed  : [###-------]  40.0 /   40 km/h   PWM: [#---------]   7.5%              |
-| Battery: [#####-----] 53.57% (+4.68% regen)  Cool:  78.0C (Fan:OFF) BattT: 40.0C   |
-| Sensors: Obstacle=CLEAR     Fused=999.0 m  TTC=999.0 s                          |
-| IDS Sec: Valid=25  | Blk: UNK=1 LEN=1 FLD=3 CS=1 RPL=1 RNG=1 DIAG=1 | V2V_FLD=3 |
-| Alerts : CAN_UNK,CAN_LEN,FLOOD,BAD_CS,REPLAY,RANGE,DIAG_SPF,V2V_FLD                 |
-+-------------------------------------------------------------------------------------+
-[1;36m+======================== SmartEV Cockpit & IDS [t=80s / 130s] ========================+[0m
-| State  : [32mCRUISE [0m  Hazards: OFF  Media: PLAYING  Nav: (4,1) Replans: 1          |
-| Speed  : [###-------]  40.0 /   40 km/h   PWM: [#---------]   7.5%              |
-| Battery: [#####-----] 50.79% (+4.68% regen)  Cool:  78.0C (Fan:OFF) BattT: 40.0C   |
-| Sensors: Obstacle=CLEAR     Fused=999.0 m  TTC=999.0 s                          |
-| IDS Sec: Valid=25  | Blk: UNK=1 LEN=1 FLD=3 CS=1 RPL=1 RNG=1 DIAG=1 | V2V_FLD=3 |
-| Alerts : CAN_UNK,CAN_LEN,FLOOD,BAD_CS,REPLAY,RANGE,DIAG_SPF,V2V_FLD                 |
-+-------------------------------------------------------------------------------------+
-[1;36m+======================== SmartEV Cockpit & IDS [t=85s / 130s] ========================+[0m
-| State  : [32mCRUISE [0m  Hazards: OFF  Media: PLAYING  Nav: (5,1) Replans: 1          |
-| Speed  : [###-------]  40.0 /   40 km/h   PWM: [#---------]   7.5%              |
-| Battery: [#####-----] 48.01% (+4.68% regen)  Cool:  78.0C (Fan:OFF) BattT: 40.0C   |
-| Sensors: Obstacle=CLEAR     Fused=999.0 m  TTC=999.0 s                          |
-| IDS Sec: Valid=25  | Blk: UNK=1 LEN=1 FLD=3 CS=1 RPL=1 RNG=1 DIAG=1 | V2V_FLD=3 |
-| Alerts : CAN_UNK,CAN_LEN,FLOOD,BAD_CS,REPLAY,RANGE,DIAG_SPF,V2V_FLD                 |
-+-------------------------------------------------------------------------------------+
-[1;36m+======================== SmartEV Cockpit & IDS [t=90s / 130s] ========================+[0m
-| State  : [32mCRUISE [0m  Hazards: OFF  Media: PLAYING  Nav: (6,1) Replans: 1          |
-| Speed  : [###-------]  40.0 /   40 km/h   PWM: [#---------]   7.5%              |
-| Battery: [#####-----] 45.23% (+4.68% regen)  Cool:  78.0C (Fan:OFF) BattT: 40.0C   |
-| Sensors: Obstacle=CLEAR     Fused=999.0 m  TTC=999.0 s                          |
-| IDS Sec: Valid=25  | Blk: UNK=1 LEN=1 FLD=3 CS=1 RPL=1 RNG=1 DIAG=1 | V2V_FLD=3 |
-| Alerts : CAN_UNK,CAN_LEN,FLOOD,BAD_CS,REPLAY,RANGE,DIAG_SPF,V2V_FLD                 |
-+-------------------------------------------------------------------------------------+
-[1;36m+======================== SmartEV Cockpit & IDS [t=95s / 130s] ========================+[0m
-| State  : [32mCRUISE [0m  Hazards: OFF  Media: PLAYING  Nav: (6,2) Replans: 1          |
-| Speed  : [###-------]  40.0 /   40 km/h   PWM: [#---------]   7.5%              |
-| Battery: [####------] 42.46% (+4.68% regen)  Cool:  78.0C (Fan:OFF) BattT: 40.0C   |
-| Sensors: Obstacle=CLEAR     Fused=999.0 m  TTC=999.0 s                          |
-| IDS Sec: Valid=25  | Blk: UNK=1 LEN=1 FLD=3 CS=1 RPL=1 RNG=1 DIAG=1 | V2V_FLD=3 |
-| Alerts : CAN_UNK,CAN_LEN,FLOOD,BAD_CS,REPLAY,RANGE,DIAG_SPF,V2V_FLD                 |
-+-------------------------------------------------------------------------------------+
-[1;36m+======================== SmartEV Cockpit & IDS [t=100s / 130s] ========================+[0m
-| State  : [32mCRUISE [0m  Hazards: OFF  Media: PLAYING  Nav: (6,3) Replans: 1          |
-| Speed  : [###-------]  40.0 /   40 km/h   PWM: [#---------]   7.5%              |
-| Battery: [####------] 39.68% (+4.68% regen)  Cool:  78.0C (Fan:OFF) BattT: 40.0C   |
-| Sensors: Obstacle=CLEAR     Fused=999.0 m  TTC=999.0 s                          |
-| IDS Sec: Valid=25  | Blk: UNK=1 LEN=1 FLD=3 CS=1 RPL=1 RNG=1 DIAG=1 | V2V_FLD=3 |
-| Alerts : CAN_UNK,CAN_LEN,FLOOD,BAD_CS,REPLAY,RANGE,DIAG_SPF,V2V_FLD                 |
-+-------------------------------------------------------------------------------------+
-[1;36m+======================== SmartEV Cockpit & IDS [t=105s / 130s] ========================+[0m
-| State  : [32mCRUISE [0m  Hazards: OFF  Media: PLAYING  Nav: (6,4) Replans: 1          |
-| Speed  : [###-------]  40.0 /   40 km/h   PWM: [#---------]   7.5%              |
-| Battery: [####------] 36.90% (+4.68% regen)  Cool:  78.0C (Fan:OFF) BattT: 40.0C   |
-| Sensors: Obstacle=CLEAR     Fused=999.0 m  TTC=999.0 s                          |
-| IDS Sec: Valid=25  | Blk: UNK=1 LEN=1 FLD=3 CS=1 RPL=1 RNG=1 DIAG=1 | V2V_FLD=3 |
-| Alerts : CAN_UNK,CAN_LEN,FLOOD,BAD_CS,REPLAY,RANGE,DIAG_SPF,V2V_FLD                 |
-+-------------------------------------------------------------------------------------+
-[1;36m+======================== SmartEV Cockpit & IDS [t=110s / 130s] ========================+[0m
-| State  : [32mCRUISE [0m  Hazards: OFF  Media: PLAYING  Nav: (6,5) Replans: 1          |
-| Speed  : [###-------]  40.0 /   40 km/h   PWM: [#---------]   7.5%              |
-| Battery: [###-------] 34.12% (+4.68% regen)  Cool:  78.0C (Fan:OFF) BattT: 40.0C   |
-| Sensors: Obstacle=CLEAR     Fused=999.0 m  TTC=999.0 s                          |
-| IDS Sec: Valid=25  | Blk: UNK=1 LEN=1 FLD=3 CS=1 RPL=1 RNG=1 DIAG=1 | V2V_FLD=3 |
-| Alerts : CAN_UNK,CAN_LEN,FLOOD,BAD_CS,REPLAY,RANGE,DIAG_SPF,V2V_FLD                 |
-+-------------------------------------------------------------------------------------+
-[1;36m+======================== SmartEV Cockpit & IDS [t=115s / 130s] ========================+[0m
-| State  : [32mCRUISE [0m  Hazards: OFF  Media: PLAYING  Nav: (7,5) Replans: 1          |
-| Speed  : [###-------]  40.0 /   40 km/h   PWM: [#---------]   7.5%              |
-| Battery: [###-------] 31.34% (+4.68% regen)  Cool:  78.0C (Fan:OFF) BattT: 40.0C   |
-| Sensors: Obstacle=CLEAR     Fused=999.0 m  TTC=999.0 s                          |
-| IDS Sec: Valid=25  | Blk: UNK=1 LEN=1 FLD=3 CS=1 RPL=1 RNG=1 DIAG=1 | V2V_FLD=3 |
-| Alerts : CAN_UNK,CAN_LEN,FLOOD,BAD_CS,REPLAY,RANGE,DIAG_SPF,V2V_FLD                 |
-+-------------------------------------------------------------------------------------+
-[1;36m+======================== SmartEV Cockpit & IDS [t=120s / 130s] ========================+[0m
-| State  : [32mCRUISE [0m  Hazards: OFF  Media: PLAYING  Nav: (7,6) Replans: 1          |
-| Speed  : [###-------]  40.0 /   40 km/h   PWM: [#---------]   7.5%              |
-| Battery: [###-------] 28.57% (+4.68% regen)  Cool:  78.0C (Fan:OFF) BattT: 40.0C   |
-| Sensors: Obstacle=CLEAR     Fused=999.0 m  TTC=999.0 s                          |
-| IDS Sec: Valid=25  | Blk: UNK=1 LEN=1 FLD=3 CS=1 RPL=1 RNG=1 DIAG=1 | V2V_FLD=3 |
-| Alerts : CAN_UNK,CAN_LEN,FLOOD,BAD_CS,REPLAY,RANGE,DIAG_SPF,V2V_FLD                 |
-+-------------------------------------------------------------------------------------+
-[1;36m+======================== SmartEV Cockpit & IDS [t=125s / 130s] ========================+[0m
-| State  : [32mCRUISE [0m  Hazards: OFF  Media: PLAYING  Nav: (7,7) Replans: 1          |
-| Speed  : [###-------]  40.0 /   40 km/h   PWM: [#---------]   7.5%              |
-| Battery: [###-------] 25.79% (+4.68% regen)  Cool:  78.0C (Fan:OFF) BattT: 40.0C   |
-| Sensors: Obstacle=CLEAR     Fused=999.0 m  TTC=999.0 s                          |
-| IDS Sec: Valid=25  | Blk: UNK=1 LEN=1 FLD=3 CS=1 RPL=1 RNG=1 DIAG=1 | V2V_FLD=3 |
-| Alerts : CAN_UNK,CAN_LEN,FLOOD,BAD_CS,REPLAY,RANGE,DIAG_SPF,V2V_FLD                 |
-+-------------------------------------------------------------------------------------+
-[1;36m+======================== SmartEV Cockpit & IDS [t=130s / 130s] ========================+[0m
-| State  : [32mCRUISE [0m  Hazards: OFF  Media: PLAYING  Nav: (7,7) Replans: 1          |
-| Speed  : [###-------]  40.0 /   40 km/h   PWM: [#---------]   7.5%              |
-| Battery: [##--------] 23.01% (+4.68% regen)  Cool:  78.0C (Fan:OFF) BattT: 40.0C   |
-| Sensors: Obstacle=CLEAR     Fused=999.0 m  TTC=999.0 s                          |
-| IDS Sec: Valid=25  | Blk: UNK=1 LEN=1 FLD=3 CS=1 RPL=1 RNG=1 DIAG=1 | V2V_FLD=3 |
-| Alerts : CAN_UNK,CAN_LEN,FLOOD,BAD_CS,REPLAY,RANGE,DIAG_SPF,V2V_FLD                 |
-+-------------------------------------------------------------------------------------+
+[DASH t=65] Speed=16.9 km/h | PWM=94.0% | SoC=59.12% | State=CRUISE | Media=PLAYING | Warn=CAN_UNK,CAN_LEN,FLOOD,BAD_CS,REPLAY,RANGE,DIAG_SPF,V2V_FLD
+[DASH t=70] Speed=39.3 km/h | PWM=11.3% | SoC=56.34% | State=CRUISE | Media=PLAYING | Warn=CAN_UNK,CAN_LEN,FLOOD,BAD_CS,REPLAY,RANGE,DIAG_SPF,V2V_FLD
+[INFO t=72] Driver speed request updated to 80 km/h
+[ENV  t=72] Weather changed to RAIN (85%) -> safe cap 50 km/h
+[WARN t=74] Sensor disagreement: LiDAR=15.50 m vs Camera=24.00 m (diff=8.50 m > 3-sigma=1.34 m)
+[DASH t=75] Speed=0.0 km/h | PWM=0.0% | SoC=55.63% | State=BRAKE | Media=MUTED | Warn=OBST,CAN_UNK,CAN_LEN,FLOOD,BAD_CS,REPLAY,SENS_MIS,RANGE,DIAG_SPF,V2V_FLD,RAIN
+[ENV  t=80] Weather CLEARED
+[DASH t=80] Speed=46.4 km/h | PWM=100.0% | SoC=53.97% | State=CRUISE | Media=PLAYING | Warn=CAN_UNK,CAN_LEN,FLOOD,BAD_CS,REPLAY,RANGE,DIAG_SPF,V2V_FLD
+[ENV  t=83] Road grade 9.5% (UPHILL)
+[THERM t=85] Coolant 92.0 C >= 90 C -> Cooling fan ON
+[DASH t=85] Speed=77.5 km/h | PWM=15.4% | SoC=49.92% | State=CRUISE | Media=PLAYING | Warn=COOL_HI,CAN_UNK,CAN_LEN,FLOOD,BAD_CS,REPLAY,RANGE,DIAG_SPF,V2V_FLD,GRADE
+[ENV  t=87] Road grade -11.0% (DOWNHILL REGEN)
+[THERM t=90] Coolant 79.0 C <= 80 C -> Cooling fan OFF
+[DASH t=90] Speed=80.0 km/h | PWM=7.5% | SoC=49.71% | State=CRUISE | Media=PLAYING | Warn=CAN_UNK,CAN_LEN,FLOOD,BAD_CS,REPLAY,RANGE,DIAG_SPF,V2V_FLD,GRADE
+[ENV  t=91] Road grade returned to FLAT (0.0%)
+[DIAG t=94] DTC STORED: C0750
+[TPMS t=94] LOW tire pressure on wheel #2 (23 PSI < 28) -> cap 50 km/h
+[DASH t=95] Speed=56.0 km/h | PWM=0.0% | SoC=47.41% | State=SLOW | Media=PLAYING | Warn=CAN_UNK,CAN_LEN,FLOOD,BAD_CS,REPLAY,RANGE,DIAG_SPF,V2V_FLD,TPMS_LO
+[TPMS t=98] All tire pressures nominal (wheel #2 = 34 PSI)
+[SEC  t=99] DIAG SPOOF blocked on 0x7E0 (subfn=0x01, speed=62.6 km/h)
+[DASH t=100] Speed=73.1 km/h | PWM=25.9% | SoC=44.75% | State=CRUISE | Media=PLAYING | Warn=CAN_UNK,CAN_LEN,FLOOD,BAD_CS,REPLAY,RANGE,DIAG_SPF,V2V_FLD
+[ADAS t=102] PEDESTRIAN detected at 12.0 m (closing 8.0 m/s)!
+[SEC  t=104] STEER SPOOF blocked on 0x1D0 (angle=78.0 deg > +-45)
+[DASH t=105] Speed=0.0 km/h | PWM=0.0% | SoC=45.73% | State=BRAKE | Media=MUTED | Warn=OBST,CAN_UNK,CAN_LEN,FLOOD,BAD_CS,REPLAY,RANGE,DIAG_SPF,V2V_FLD,PEDESTRN
+[ADAS t=108] Pedestrian crossing CLEARED
+[DASH t=110] Speed=50.3 km/h | PWM=79.5% | SoC=44.06% | State=CRUISE | Media=PLAYING | Warn=CAN_UNK,CAN_LEN,FLOOD,BAD_CS,REPLAY,RANGE,DIAG_SPF,V2V_FLD
+[ENV  t=111] Weather changed to FOG (90%) -> safe cap 50 km/h
+[SEC  t=112] UNKNOWN CAN ID rejected: 0x666
+[SEC  t=113] FLOOD detected on CAN ID 0x110 (>5 frames/tick) -> quarantining
+[SEC  t=114] BAD CHECKSUM rejected on ID 0x100 (got 0xA6, exp 0x59)
+[V2V  t=115] Received BRAKE warning -> SLOW to 20 km/h for 5 s
+[DASH t=115] Speed=38.0 km/h | PWM=0.0% | SoC=41.53% | State=SLOW | Media=PLAYING | Warn=V2V_BRK,CAN_UNK,CAN_LEN,FLOOD,BAD_CS,REPLAY,RANGE,DIAG_SPF,V2V_FLD,RAIN
+[ENV  t=117] Weather CLEARED
+[DMS  t=120] Driver DROWSY detected -> hazard + safe cap 30 km/h
+[DASH t=120] Speed=24.1 km/h | PWM=22.9% | SoC=39.11% | State=SLOW | Media=PLAYING | Warn=CAN_UNK,CAN_LEN,FLOOD,BAD_CS,REPLAY,HAZARD,RANGE,DIAG_SPF,V2V_FLD,DROWSY
+[DMS  t=124] Driver alert restored
+[DASH t=125] Speed=57.6 km/h | PWM=60.1% | SoC=36.33% | State=CRUISE | Media=PLAYING | Warn=CAN_UNK,CAN_LEN,FLOOD,BAD_CS,REPLAY,RANGE,DIAG_SPF,V2V_FLD
+[DASH t=130] Speed=79.5 km/h | PWM=10.8% | SoC=33.55% | State=CRUISE | Media=PLAYING | Warn=CAN_UNK,CAN_LEN,FLOOD,BAD_CS,REPLAY,RANGE,DIAG_SPF,V2V_FLD
+[DASH t=135] Speed=80.0 km/h | PWM=7.5% | SoC=30.78% | State=CRUISE | Media=PLAYING | Warn=CAN_UNK,CAN_LEN,FLOOD,BAD_CS,REPLAY,RANGE,DIAG_SPF,V2V_FLD
+[INFO t=136] Driver speed request updated to 0 km/h
+[OBD  t=136] PID 0x0D (Speed):   80.0 km/h
+[OBD  t=136] PID 0x5B (SoC):     30.78 %
+[OBD  t=136] DTC List: C0750
+[DASH t=140] Speed=0.0 km/h | PWM=0.0% | SoC=32.38% | State=STOPPED | Media=PLAYING | Warn=CAN_UNK,CAN_LEN,FLOOD,BAD_CS,REPLAY,RANGE,DIAG_SPF,V2V_FLD
 
 === Simulation Summary ===
 Final position : (7, 7) | A* Replans: 1
-Final SoC      : 23.01% | Energy regenerated: 4.678%
-V2V Packets    : accepted=4, dropped=1, flood_dropped=3
-CAN Valid      : 25
-CAN Blocked    : unknown=1, bad_len=1, flood=3, bad_csum=1, replay=1, range=1, diag_spoof=1
+Final SoC      : 32.38% | Energy regenerated: 11.287%
+V2V Packets    : accepted=5, dropped=1, flood_dropped=3
+CAN Valid      : 56
+CAN Blocked    : unknown=2, bad_len=1, flood=5, bad_csum=2, replay=1, range=2, diag_spoof=2
 Artifacts      : gps.csv, blackbox.csv, telemetry_data.js

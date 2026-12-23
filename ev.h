@@ -6,10 +6,10 @@
 #include <stddef.h>
 
 /* Simulation parameters */
-#define TOTAL_TICKS        130
+#define TOTAL_TICKS        140
 #define GRID_SIZE          8
 #define MAX_CAN_DATA       8
-#define MAX_EVENTS         128
+#define MAX_EVENTS         256
 #define MAX_FLOOD_TRACK    16
 #define BLACKBOX_CAP       15
 #define V2V_PORT           5555
@@ -32,6 +32,12 @@
 #define CAN_ID_OBD_CLEAR   0x7E0
 #define CAN_ID_ROGUE       0x666
 #define CAN_ID_TICK_END    0x7FF
+#define CAN_ID_WEATHER     0x180
+#define CAN_ID_TPMS        0x190
+#define CAN_ID_GRADE       0x1A0
+#define CAN_ID_DRIVER_MON  0x1B0
+#define CAN_ID_PEDESTRIAN  0x1C0
+#define CAN_ID_STEER_CMD   0x1D0
 
 /* Warning Bit Flags (uint32_t) */
 #define WARN_NONE          (0U)
@@ -51,6 +57,11 @@
 #define WARN_CAN_RANGE       (1U << 13)
 #define WARN_DIAG_SPOOF      (1U << 14)
 #define WARN_V2V_FLOOD       (1U << 15)
+#define WARN_RAIN_MODE       (1U << 16)
+#define WARN_TPMS_LOW        (1U << 17)
+#define WARN_PEDESTRIAN      (1U << 18)
+#define WARN_DROWSY          (1U << 19)
+#define WARN_STEEP_GRADE     (1U << 20)
 
 /* Vehicle States */
 typedef enum {
@@ -182,6 +193,16 @@ typedef struct {
 
     /* Hazard / Safety */
     bool         hazard_lights;
+
+    /* Extended Scenarios (Missions 8-13) */
+    uint8_t      weather_mode;       /* 0=CLEAR, 1=RAIN, 2=FOG */
+    uint8_t      weather_intensity;  /* 0..100 */
+    uint8_t      tpms_psi[4];        /* FL, FR, RL, RR */
+    bool         tpms_low;
+    double       grade_pct;          /* -25..+25 % slope */
+    bool         pedestrian_active;
+    bool         driver_drowsy;
+    double       steer_deg;          /* -45..+45 deg */
 
     /* Tick Barrier Synchronization */
     bool         tick_synced;

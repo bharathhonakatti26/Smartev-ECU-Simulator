@@ -23,11 +23,7 @@ else
 fi
 
 SOC="${1:-80}"
-LIVE="${2:-}"
+shift || true
 
-echo "[run.sh] Running SmartEV (SoC=${SOC}%)..."
-if [ "$LIVE" = "--live" ]; then
-    ./smartev "$SOC" --live | tee output.log
-else
-    ./smartev "$SOC" | tee output.log
-fi
+echo "[run.sh] Running SmartEV (SoC=${SOC}%, args: $*)..."
+./smartev "$SOC" "$@" | tee output.log

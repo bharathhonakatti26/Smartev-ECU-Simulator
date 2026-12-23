@@ -113,9 +113,10 @@ static void handle_lidar(Vehicle *v, const CanFrame *f) {
     uint16_t close_dm = (uint16_t)((f->data[2] << 8) | f->data[3]);
     if (dist_dm == 0xFFFFU) {
         v->obstacle_active = false;
+        v->pedestrian_active = false;
         v->lidar_dist_m = 999.0;
         v->closing_mps = 0.0;
-        v->warnings &= ~WARN_OBSTACLE;
+        v->warnings &= ~(WARN_OBSTACLE | WARN_PEDESTRIAN | WARN_SENSOR_MISMATCH);
     } else {
         v->obstacle_active = true;
         v->lidar_dist_m = dist_dm / 10.0;
@@ -188,6 +189,123 @@ static void handle_obd_clear(Vehicle *v, const CanFrame *f) {
     }
 }
 
+static void handle_weather(Vehicle *v, const CanFrame *f) {
+    uint8_t mode = f->data[0];
+    uint8_t intensity = f->data[1];
+    if (mode > 2U || intensity > 100U) {
+        v->warnings |= WARN_CAN_RANGE;
+        v->blocked_range++;
+        printf("[SEC  t=%02d] RANGE attack blocked on 0x180 (mode=%u, intensity=%u)\n",
+               v->tick, mode, intensity);
+        return;
+    }
+    v->weather_mode = mode;
+    v->weather_intensity = intensity;
+    if (mode != 0U) {
+        v->warnings |= WARN_RAIN_MODE;
+        printf("[ENV  t=%02d] Weather changed to %s (%u%%) -> safe cap 50 km/h\n",
+               v->tick, (mode == 1U) ? "RAIN" : "FOG", intensity);
+    } else {
+        v->warnings &= ~WARN_RAIN_MODE;
+        printf("[ENV  t=%02d] Weather CLEARED\n", v->tick);
+    }
+}
+
+static void handle_tpms(Vehicle *v, const CanFrame *f) {
+    uint8_t tire = f->data[0];
+    uint8_t psi = f->data[1];
+    if (tire >= 4U || psi > 60U) {
+        v->warnings |= WARN_CAN_RANGE;
+        v->blocked_range++;
+        printf("[SEC  t=%02d] RANGE attack blocked on 0x190 (tire=%u, psi=%u)\n",
+               v->tick, tire, psi);
+        return;
+    }
+    v->tpms_psi[tire] = psi;
+    bool any_low = false;
+    for (int i = 0; i < 4; i++) {
+        if (v->tpms_psi[i] < 28U) any_low = true;
+    }
+    v->tpms_low = any_low;
+    if (any_low) {
+        v->warnings |= WARN_TPMS_LOW;
+        if (!diag_has_dtc(v, "C0750")) {
+            diag_add_dtc(v, "C0750");
+        }
+        printf("[TPMS t=%02d] LOW tire pressure on wheel #%u (%u PSI < 28) -> cap 50 km/h\n",
+               v->tick, tire, psi);
+    } else {
+        v->warnings &= ~WARN_TPMS_LOW;
+        printf("[TPMS t=%02d] All tire pressures nominal (wheel #%u = %u PSI)\n",
+               v->tick, tire, psi);
+    }
+}
+
+static void handle_grade(Vehicle *v, const CanFrame *f) {
+    int16_t gx10 = (int16_t)((f->data[0] << 8) | f->data[1]);
+    if (gx10 < -250 || gx10 > 250) {
+        v->warnings |= WARN_CAN_RANGE;
+        v->blocked_range++;
+        printf("[SEC  t=%02d] RANGE attack blocked on 0x1A0 (grade=%d)\n", v->tick, gx10);
+        return;
+    }
+    v->grade_pct = gx10 / 10.0;
+    if (v->grade_pct > 2.0 || v->grade_pct < -2.0) {
+        v->warnings |= WARN_STEEP_GRADE;
+        printf("[ENV  t=%02d] Road grade %.1f%% (%s)\n",
+               v->tick, v->grade_pct, (v->grade_pct > 0.0) ? "UPHILL" : "DOWNHILL REGEN");
+    } else {
+        v->warnings &= ~WARN_STEEP_GRADE;
+        printf("[ENV  t=%02d] Road grade returned to FLAT (%.1f%%)\n", v->tick, v->grade_pct);
+    }
+}
+
+static void handle_driver_mon(Vehicle *v, const CanFrame *f) {
+    v->driver_drowsy = (f->data[0] != 0U);
+    if (v->driver_drowsy) {
+        v->warnings |= WARN_DROWSY;
+        printf("[DMS  t=%02d] Driver DROWSY detected -> hazard + safe cap 30 km/h\n", v->tick);
+    } else {
+        v->warnings &= ~WARN_DROWSY;
+        printf("[DMS  t=%02d] Driver alert restored\n", v->tick);
+    }
+}
+
+static void handle_pedestrian(Vehicle *v, const CanFrame *f) {
+    uint16_t dist_dm = (uint16_t)((f->data[0] << 8) | f->data[1]);
+    uint16_t close_dm = (uint16_t)((f->data[2] << 8) | f->data[3]);
+    if (dist_dm == 0xFFFFU) {
+        v->pedestrian_active = false;
+        v->obstacle_active = false;
+        v->lidar_dist_m = 999.0;
+        v->camera_dist_m = 999.0;
+        v->closing_mps = 0.0;
+        v->warnings &= ~(WARN_PEDESTRIAN | WARN_OBSTACLE);
+        printf("[ADAS t=%02d] Pedestrian crossing CLEARED\n", v->tick);
+    } else {
+        v->pedestrian_active = true;
+        v->obstacle_active = true;
+        v->lidar_dist_m = dist_dm / 10.0;
+        v->camera_dist_m = (dist_dm / 10.0) + 0.2;
+        v->closing_mps = close_dm / 10.0;
+        v->warnings |= WARN_PEDESTRIAN;
+        printf("[ADAS t=%02d] PEDESTRIAN detected at %.1f m (closing %.1f m/s)!\n",
+               v->tick, v->lidar_dist_m, v->closing_mps);
+    }
+}
+
+static void handle_steer_cmd(Vehicle *v, const CanFrame *f) {
+    int16_t deg_x10 = (int16_t)((f->data[0] << 8) | f->data[1]);
+    if (deg_x10 < -450 || deg_x10 > 450) {
+        v->warnings |= WARN_CAN_RANGE;
+        v->blocked_range++;
+        printf("[SEC  t=%02d] STEER SPOOF blocked on 0x1D0 (angle=%.1f deg > +-45)\n",
+               v->tick, deg_x10 / 10.0);
+        return;
+    }
+    v->steer_deg = deg_x10 / 10.0;
+}
+
 static void handle_tick_end(Vehicle *v, const CanFrame *f) {
     (void)f;
     v->tick_synced = true;
@@ -203,6 +321,12 @@ static const CanDispatchEntry CAN_DISPATCH[] = {
     { CAN_ID_BATTERY_T,  2, handle_battery_temp },
     { CAN_ID_ROAD_CLOSE, 2, handle_road_close   },
     { CAN_ID_MEDIA,      1, handle_media        },
+    { CAN_ID_WEATHER,    2, handle_weather      },
+    { CAN_ID_TPMS,       2, handle_tpms         },
+    { CAN_ID_GRADE,      2, handle_grade        },
+    { CAN_ID_DRIVER_MON, 1, handle_driver_mon   },
+    { CAN_ID_PEDESTRIAN, 4, handle_pedestrian   },
+    { CAN_ID_STEER_CMD,  2, handle_steer_cmd    },
     { CAN_ID_OBD_REQ,    1, handle_obd_req      },
     { CAN_ID_OBD_CLEAR,  1, handle_obd_clear    },
     { CAN_ID_TICK_END,   2, handle_tick_end     },
